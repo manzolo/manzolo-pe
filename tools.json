@@ -1,0 +1,57 @@
+{
+  "categories": {
+    "files":   { "en": "Files",            "it": "File", "icon": "files" },
+    "system":  { "en": "System",           "it": "Sistema", "icon": "system" },
+    "disks":   { "en": "Disks",            "it": "Dischi", "icon": "disks" },
+    "repair":  { "en": "Windows diagnosis", "it": "Diagnosi di Windows", "icon": "repair" },
+    "network": { "en": "Network",          "it": "Rete", "icon": "network" },
+    "windows": { "en": "Windows tools",    "it": "Strumenti di Windows", "icon": "terminal" }
+  },
+  "builtin": [
+    { "name": "Command prompt", "name_it": "Prompt dei comandi", "category": "windows", "path": "cmd.exe", "args": "/k cd /d X:\\", "desktop": true },
+    { "name": "PowerShell", "category": "windows", "path": "%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "args": "-NoExit -NoLogo" },
+    { "name": "Notepad", "name_it": "Blocco note", "category": "windows", "path": "notepad.exe" },
+    { "name": "Registry editor", "name_it": "Editor del registro", "category": "windows", "path": "regedit.exe" },
+    { "name": "Task manager", "name_it": "Gestione attività", "category": "windows", "path": "taskmgr.exe", "desktop": true },
+    { "name": "Old menu", "name_it": "Vecchio menu", "category": "windows", "path": "X:\\ManzoloPE\\menu.cmd" },
+    { "name": "DiskPart", "category": "disks", "path": "cmd.exe", "args": "/k echo list disk, list volume, exit & diskpart" },
+    { "name": "Check a disk (read only)", "name_it": "Controlla un disco (sola lettura)", "category": "disks", "path": "X:\\ManzoloPE\\Scripts\\chkdsk-readonly.cmd" },
+    { "name": "Where is Windows?", "name_it": "Dov'è Windows?", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\find-windows.cmd", "desktop": true },
+    { "name": "System files check, offline (sfc)", "name_it": "Controllo file di sistema, offline (sfc)", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\sfc-offline.cmd" },
+    { "name": "Image health, offline (DISM, read only)", "name_it": "Salute dell'immagine, offline (DISM, sola lettura)", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\dism-scanhealth.cmd" },
+    { "name": "BitLocker status", "name_it": "Stato di BitLocker", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\bitlocker-status.cmd" },
+    { "name": "Start the network", "name_it": "Avvia la rete", "category": "network", "path": "cmd.exe", "args": "/k wpeutil InitializeNetwork & ipconfig /all" }
+  ],
+  "packages": [
+    { "id": "explorerpp", "github": "derceg/explorerplusplus", "asset": "*x64.zip", "kind": "zip", "into": "wim", "optional": false,
+      "entries": [ { "name": "Files (Explorer++)", "name_it": "File (Explorer++)", "category": "files", "exe": "Explorer++.exe", "desktop": true, "winKey": "E" } ] },
+    { "id": "7zip", "github": "ip7z/7zip", "asset": "*-x64.msi", "kind": "msi",
+      "entries": [ { "name": "7-Zip", "category": "files", "exe": "7zFM.exe" } ] },
+    { "id": "notepadpp", "github": "notepad-plus-plus/notepad-plus-plus", "asset": "*portable.x64.zip", "kind": "zip", "into": "wim",
+      "entries": [ { "name": "Notepad++", "category": "files", "exe": "notepad++.exe" } ] },
+    { "id": "sysinternals", "url": "https://download.sysinternals.com/files/SysinternalsSuite.zip", "kind": "zip",
+      "entries": [
+        { "name": "Autoruns (also of an offline Windows)", "name_it": "Autoruns (anche di un Windows spento)", "category": "repair", "exe": "Autoruns64.exe" },
+        { "name": "Process Explorer", "category": "system", "exe": "procexp64.exe" },
+        { "name": "Process Monitor", "category": "system", "exe": "Procmon64.exe" },
+        { "name": "TCPView", "category": "network", "exe": "tcpview64.exe" },
+        { "name": "Disk2vhd (disk to a VHD file)", "name_it": "Disk2vhd (disco in un file VHD)", "category": "disks", "exe": "disk2vhd64.exe" },
+        { "name": "Sysinternals prompt (all the tools)", "name_it": "Prompt Sysinternals (tutti gli strumenti)", "category": "system", "exe": "PsInfo64.exe", "prompt": true }
+      ] },
+    { "id": "windirstat", "github": "windirstat/windirstat", "asset": "WinDirStat.zip", "kind": "zip",
+      "entries": [ { "name": "WinDirStat (what fills the disk)", "name_it": "WinDirStat (cosa riempie il disco)", "category": "disks", "exe": "WinDirStat.exe" } ] },
+    { "id": "testdisk", "url": "https://www.cgsecurity.org/testdisk-7.2.win64.zip", "kind": "zip",
+      "entries": [
+        { "name": "TestDisk (lost partitions)", "name_it": "TestDisk (partizioni perse)", "category": "disks", "exe": "testdisk_win.exe" },
+        { "name": "PhotoRec (lost files)", "name_it": "PhotoRec (file persi)", "category": "disks", "exe": "photorec_win.exe" }
+      ] },
+    { "id": "wimlib", "url": "https://wimlib.net/downloads/wimlib-1.14.5-windows-x86_64-bin.zip", "kind": "zip",
+      "entries": [ { "name": "wimlib prompt (WIM and ESD images)", "name_it": "Prompt wimlib (immagini WIM ed ESD)", "category": "disks", "exe": "wimlib-imagex.exe", "prompt": true } ] },
+    { "id": "bluescreenview", "url": "https://www.nirsoft.net/utils/bluescreenview-x64.zip", "kind": "zip",
+      "entries": [ { "name": "BlueScreenView (crash dumps)", "name_it": "BlueScreenView (schermate blu)", "category": "repair", "exe": "BlueScreenView.exe" } ] },
+    { "id": "fulleventlogview", "url": "https://www.nirsoft.net/utils/fulleventlogview-x64.zip", "kind": "zip",
+      "entries": [ { "name": "FullEventLogView (event logs, also offline)", "name_it": "FullEventLogView (registri eventi, anche offline)", "category": "repair", "exe": "FullEventLogView.exe" } ] },
+    { "id": "putty", "url": "https://the.earth.li/~sgtatham/putty/latest/w64/putty.exe", "kind": "exe",
+      "entries": [ { "name": "PuTTY (ssh, serial)", "name_it": "PuTTY (ssh, seriale)", "category": "network", "exe": "putty.exe" } ] }
+  ]
+}

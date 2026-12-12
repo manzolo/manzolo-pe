@@ -6,7 +6,7 @@ name: build
 on:
   push:
     branches: [main]
-    paths: ['build-manzolo-pe.ps1', 'menu/**', '.github/workflows/build.yml']
+    paths: ['build-manzolo-pe.ps1', 'tools.json', 'menu/**', 'scripts/**', 'wallpaper/**', '.github/workflows/build.yml']
   workflow_dispatch:
   schedule:
     - cron: '17 5 3 * *'   # the 3rd of every month
@@ -20,8 +20,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Build Manzolo PE (with the menu)
+      - name: Build Manzolo PE (shell and tools)
         shell: powershell
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: .\build-manzolo-pe.ps1
       - name: Check the ISO
         shell: powershell
@@ -30,7 +32,13 @@ jobs:
           "{0:N0} MB" -f ($iso.Length / 1MB)
           Get-Content C:\ManzoloPE\ManzoloPE.iso.sha256
           if (-not (Select-String -Path C:\ManzoloPE\build.log -Pattern 'adding the Manzolo PE layer' -Quiet)) { throw 'the menu layer did not run' }
-          if ($iso.Length -lt 300MB) { throw "ISO too small: $($iso.Length) bytes" }
+          if ($iso.Length -lt 500MB) { throw "ISO too small: $($iso.Length) bytes" }
+          # A tool whose download failed is only a warning in the build: here we show it, and want most of them in.
+          Select-String -Path C:\ManzoloPE\build.log -Pattern 'WARNING tool skipped|tools: ' | ForEach-Object { $_.Line }
+          $t = Select-String -Path C:\ManzoloPE\build.log -Pattern 'tools: (\d+) of (\d+)'
+          if (-not $t) { throw 'no tools line in the log' }
+          $in = [int]$t.Matches[0].Groups[1].Value; $all = [int]$t.Matches[0].Groups[2].Value
+          if ($in -lt $all - 2) { throw "only $in of $all tool packages could be downloaded" }
           $ok = (Select-String -Path C:\ManzoloPE\build.log -Pattern 'The operation completed successfully').Count
           "DISM operations completed: $ok"
           if ($ok -lt 9) { throw "expected at least 9 completed DISM operations, got $ok" }

@@ -3,19 +3,22 @@
 [![build](https://github.com/manzolo/manzolo-pe/actions/workflows/build.yml/badge.svg)](https://github.com/manzolo/manzolo-pe/actions/workflows/build.yml)
 
 Your own **WinPE**, built from scratch with Microsoft's free tools: the minimal Windows that boots
-from a USB stick, with a start-up menu, a file manager and your own portable tools. One script,
-about 15 minutes, a ~545 MB ISO that boots in BIOS and UEFI (tested from [Ventoy](https://www.ventoy.net)).
+from a USB stick, with a desktop, a taskbar, a Start menu and a set of free tools to repair
+and recover a Windows PC that does not start. One script, about 15 minutes, a ~835 MB ISO that boots in BIOS and UEFI (tested from
+[Ventoy](https://www.ventoy.net)).
 
-![The start-up menu, Italian build, booted from Ventoy in UEFI: the stick is drive C: and its tool is the green button](docs/menu.png)
+![The desktop and the Start menu, Italian build](docs/shell.png)
 
-- **The menu** opens by itself: files ([Explorer++](https://github.com/derceg/explorerplusplus)),
-  command prompt, PowerShell, Notepad, Registry, Task manager, DiskPart, network, reboot, shut down,
-  and the drives it sees with label and size. Every button has a key (1-8, R, 0, X).
-- **Your tools, no rebuild**: put portable programs in a `ManzoloPE\Tools` folder on the stick (or
-  any drive): `Tools\MyTool.exe`, `.cmd`, `.bat`, or `Tools\MyTool\MyTool.exe`. They appear as
-  green buttons (keys A, B, C…); *Refresh* (R) finds a stick plugged in later.
-- Closing the menu leaves the command prompt; type `menu` to open it again.
-- `-Base` builds the bare WinPE instead (prompt only), as `ManzoloPE-base.iso`.
+- **A desktop instead of a prompt**: [Manzolo PE Shell](https://github.com/manzolo/manzolo-pe-shell),
+  a small shell written for this project (its own repository, MIT): desktop icons, taskbar with the
+  open windows, network address and clock, Start menu by category, `Win`, `Win+R`, `Win+E`.
+- **Tools to diagnose a PC**, each downloaded from its own site while you build (nothing is
+  redistributed here): see [the list](#the-tools) below. Sysinternals included.
+- **Your tools, no rebuild**: put portable 64-bit programs in a `ManzoloPE\Tools` folder on the stick
+  (or any drive): `Tools\MyTool.exe`, `.cmd`, `.bat`, or `Tools\MyTool\MyTool.exe`. They show up in
+  the Start menu under "On the stick" the next time you open it.
+- If the shell cannot start, the old button menu opens (`menu`); under everything there is always
+  the command prompt. `-Base` builds the bare WinPE (prompt only), as `ManzoloPE-base.iso`.
 
 > **No ISO is published here, on purpose.** The Windows ADK licence does not allow redistributing
 > WinPE. This repository holds the recipe: you download the ADK from Microsoft and build your own.
@@ -30,7 +33,10 @@ Subtitles as text: [English](docs/howto.en.srt), [Italian](docs/howto.it.srt).*
 
 ## Quick start
 
-On any Windows 10/11 or Windows Server (amd64), in PowerShell **as administrator**:
+On a supported Windows 10/11 or Windows Server (amd64), in PowerShell **as administrator**. The script
+installs the Windows ADK silently: by running it you accept
+[Microsoft's licence terms for the ADK](https://learn.microsoft.com/windows-hardware/get-started/adk-install),
+so read them first.
 
 ```powershell
 Invoke-WebRequest https://github.com/manzolo/manzolo-pe/archive/refs/heads/main.zip -OutFile manzolo-pe.zip
@@ -38,7 +44,7 @@ Expand-Archive manzolo-pe.zip . -Force
 powershell -ExecutionPolicy Bypass -File .\manzolo-pe-main\build-manzolo-pe.ps1
 ```
 
-Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE.iso (543 MB) sha256 …`.
+Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE.iso (833 MB) sha256 …`.
 Copy the ISO to a Ventoy stick (or burn it) and boot it.
 
 Another language and keyboard, for example Italian:
@@ -49,9 +55,15 @@ powershell -ExecutionPolicy Bypass -File .\build-manzolo-pe.ps1 -Lang it-it -Inp
 
 | Parameter | Default | What it is |
 |---|---|---|
-| `-Base` | off | the bare WinPE (prompt only), no menu, no Explorer++ |
+| `-Base` | off | the bare WinPE (prompt only): no shell, no tools |
+| `-ToolsIn` | `media` | where the downloaded tools go: `media` (on the ISO next to `boot.wim`, they use no RAM) or `wim` (inside `boot.wim`: always there, even if the ISO is not visible as a drive after boot) |
+| `-AcceptSysinternalsEula` | off | accept the [Sysinternals licence](https://learn.microsoft.com/sysinternals/license-terms) in the image, so its tools do not ask at every boot. Only if you have read it and accept it |
+| `-Wallpaper` | `wallpaper\manzolo-pe.jpg` | a picture for the desktop (yours instead of ours) |
+| `-NoWallpaper` | off | no picture: the shell's plain background |
+| `-ShellPath` | none | a folder or zip with `ManzoloShell.exe`, instead of the latest release of the shell |
+| `-ScratchMB` | `512` | writable space of the RAM disk `X:` |
 | `-Work` | `C:\ManzoloPE` | work folder: downloads, the mounted image, the ISO, `build.log` |
-| `-Packages` | the six below | optional components, space separated, in dependency order |
+| `-Packages` | the nine below | optional components, space separated, in dependency order |
 | `-Lang` | `en-us` | language pack added for every component |
 | `-InputLocale` | `en-US` | keyboard layout, as `Dism /Set-InputLocale` wants it |
 
@@ -90,11 +102,39 @@ MakeWinPEMedia /ISO C:\WinPE_amd64 C:\WinPE_amd64\WinPE.iso
 The six packages give you PowerShell with the storage and DISM cmdlets. The order matters:
 PowerShell needs WMI, .NET and Scripting before it.
 
-**4. The Manzolo PE layer** (what `-Base` skips), while the image is still mounted: `menu\` of this
-repository goes to `X:\ManzoloPE`, Explorer++ (latest x64 release, downloaded at build time) to
-`X:\ManzoloPE\Tools\Explorer++`, and `menu\startnet.cmd` replaces `Windows\System32\startnet.cmd`,
-so after `wpeinit` the menu opens. The menu is PowerShell with Windows Forms: it needs WinPE-NetFX
-and WinPE-PowerShell, which are among the six packages.
+The script adds three more (`WinPE-EnhancedStorage`, `WinPE-SecureStartup` for BitLocker and
+`manage-bde`, `WinPE-FMAPI`) and `Dism /Set-ScratchSpace:512`: by default the RAM disk `X:` has 32 MB
+of writable space, too little for real tools.
+
+**4. The Manzolo PE layer** (what `-Base` skips), while the image is still mounted:
+
+- the shell, from the latest release of [manzolo-pe-shell](https://github.com/manzolo/manzolo-pe-shell),
+  to `X:\ManzoloPE\Shell`, with a `shell.json` generated from [`tools.json`](tools.json);
+- every package of `tools.json`: downloaded, unpacked, **every exe that is not 64-bit Intel removed**
+  (WinPE amd64 has no 32-bit subsystem; Sysinternals alone goes from 470 to 150 MB), and placed on
+  the ISO in `ManzoloPE\Programs` (or inside `boot.wim` when it must be writable or `-ToolsIn wim`);
+- `scripts\` (the diagnosis scripts) to `X:\ManzoloPE\Scripts`, `menu\` (the fallback menu) to
+  `X:\ManzoloPE`, and `menu\startnet.cmd` in place of `Windows\System32\startnet.cmd`.
+
+A tool that cannot be downloaded is skipped with a `WARNING` in `build.log`: a site that changes a
+link does not break your build. Only Explorer++ is mandatory.
+
+## The tools
+
+| Category | What you get |
+|---|---|
+| Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad++](https://notepad-plus-plus.org) |
+| System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others |
+| Disks | DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
+| Windows diagnosis | "Where is Windows?" (drive letters differ in WinPE), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), offline `sfc` and `DISM /ScanHealth`, BitLocker status |
+| Network | start the network, TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
+| Windows tools | prompt, PowerShell, Notepad, Registry editor, Task manager |
+
+All of them were started inside the built image (QEMU): the ones that did not start are not in the
+list (System Informer: side-by-side error). To add one, add a package to `tools.json`: a `url` or
+a `github` repository with an `asset` pattern, the `kind` (`zip`, `msi`, `exe`) and its Start menu
+`entries`. Left out on purpose: HWiNFO (its licence does not allow bundling without permission).
+Each tool keeps its own licence: read it before using it at work.
 
 ## Things that bit us
 
@@ -110,8 +150,14 @@ and WinPE-PowerShell, which are among the six packages.
   a file without BOM as ANSI ("attività" became "attivitÃ").
 - **`Get-PSDrive` does not see a stick plugged in after PowerShell started**: the menu asks
   `Win32_LogicalDisk` instead.
-- **The WinPE font is italic** (Segoe UI is not in WinPE and the fallback looks slanted): it is
-  WinPE, not the menu; Explorer++ looks the same.
+- **Text comes out italic in WinPE**: it ships Segoe UI *without its regular face* (`segoeui.ttf`),
+  so asking for "Segoe UI" gives the italic one. Tahoma is there in both weights: the shell and the
+  menu use it when `segoeui.ttf` is missing.
+- **WinPE amd64 runs 64-bit programs only.** A 32-bit tool, or a 64-bit one behind a 32-bit
+  launcher, does nothing. The build removes them.
+- **Not every component has a language pack** (`WinPE-FMAPI` has none): adding a missing
+  `…_en-us.cab` makes DISM fail.
+- **`taskkill` is not in WinPE**; `Stop-Process` in PowerShell is.
 - **Testing in QEMU: use `-cpu host`.** With the default `qemu64` CPU this WinPE shows the Windows
   logo and reboots.
 - **Testing in QEMU, UEFI, from Ventoy: use `virtio-vga`.** With `-vga std` Windows runs but the
@@ -123,22 +169,43 @@ and WinPE-PowerShell, which are among the six packages.
 |---|---|
 | Build on Windows 11, from a clean snapshot | ok, ~15 minutes on 2 vCPU |
 | Build on GitHub's Windows runner | see the badge above |
-| Boot the ISO in QEMU, BIOS and UEFI | base: reaches the prompt; with the menu: the menu opens, network up |
-| Menu: Explorer++, tools from a stick, refresh | ok in QEMU (a USB stick with an MBR partition) |
+| Boot the ISO in QEMU, BIOS and UEFI | base: reaches the prompt; full: the desktop opens, network up |
+| Every tool of the list started inside the image | ok in QEMU (14 of the 15 first candidates; the one that failed was removed) |
+| Tools from a stick in the Start menu | ok in QEMU (a USB stick with an MBR partition) |
 | Boot from Ventoy 1.1.x in QEMU, BIOS and UEFI | reaches the prompt |
 | Real hardware, Secure Boot | not tested yet |
 
 ## Roadmap
 
-- A few curated portable tools fetched at build time (7-Zip, a disk tool, a browser), each from its
-  own release page, so nothing is redistributed here.
-- A desktop with a taskbar is out of scope: that needs files from a full Windows install
-  (what PhoenixPE-style builders do).
+- SMART from the command line (smartmontools), CPU-Z, a browser.
+- Real hardware and Secure Boot tests.
+- The shell has its own list: search in the Start menu, keyboard navigation, a tray.
 
 ## Licence and credits
 
-The scripts and the documentation are under the [MIT licence](LICENSE). Windows, Windows PE and the
-Windows ADK are Microsoft's: this project is not affiliated with or endorsed by Microsoft, ships no
-Microsoft binaries, and what you build is subject to the ADK licence terms. The video's voice is
-synthetic (XTTS-v2, Coqui Public Model License: non-commercial use); the music is Erik Satie's
-Gymnopédie No. 1 played by Robin Alciatore for Musopen (public domain, via Wikimedia Commons).
+**What is MIT here**: the scripts, the documentation text and the diagnosis scripts of this
+repository ([LICENSE](LICENSE)); the shell and its icon set are MIT in
+[their own repository](https://github.com/manzolo/manzolo-pe-shell). Everything else keeps its own terms:
+
+- **Microsoft.** Windows, Windows PE and the Windows ADK are Microsoft's and stay under Microsoft's
+  licence terms, which you accept when you install the ADK: read them. Windows PE is licensed for
+  **installing and recovering Windows**, not as a general-purpose system. No Microsoft file and no
+  ISO is distributed here. Microsoft and Windows are trademarks of the Microsoft group of companies;
+  this project is not affiliated with or endorsed by Microsoft. Screenshots of Microsoft products:
+  used with permission from Microsoft.
+- **The tools.** Each one is downloaded from its own site on your machine and keeps its own licence
+  (GPL, LGPL, MIT, or free-to-use proprietary terms for Sysinternals and NirSoft): nothing is
+  redistributed here, and the ISO you build is for you, not for publishing. The details, with sources,
+  are in [docs/RIGHTS-AUDIT.md](docs/RIGHTS-AUDIT.md). Program icons visible in the screenshots belong
+  to their projects.
+- **The wallpaper** (`wallpaper/manzolo-pe.jpg`) is an AI-generated picture (OpenAI's image tool, in
+  Codex) made from a family photo of the author as a child, with his consent. Whatever rights the
+  author holds in it are offered under the MIT licence; it is not a licence to the depicted person's
+  identity. Use `-Wallpaper` or `-NoWallpaper` for your own build.
+- **The video** is not under MIT. Its voice is synthetic (XTTS-v2): the narration is subject to the
+  [Coqui Public Model License 1.0.0](https://huggingface.co/coqui/XTTS-v2/blob/main/LICENSE.txt),
+  **non-commercial use only**. The music is Erik Satie's Gymnopédie No. 1 played by Robin Alciatore
+  for Musopen, a public-domain recording
+  ([the file on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg)).
+
+The shell was written with Claude, reviewed and drawn with Codex.

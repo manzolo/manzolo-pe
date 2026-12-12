@@ -76,17 +76,19 @@ $builtin = @(
     @{ Key = '8'; Text = (L 'Network' 'Rete');                Run = { Start-Tool "$sys\cmd.exe" '/k wpeutil InitializeNetwork & ipconfig /all' } }
 )
 
+# WinPE has Segoe UI without its regular face (segoeui.ttf): asking for it gives italic text. Tahoma is there.
+$face = if (Test-Path "$env:SystemRoot\Fonts\segoeui.ttf") { 'Segoe UI' } else { 'Tahoma' }
 $form = New-Object Windows.Forms.Form
 $form.Text = 'Manzolo PE'
 $form.StartPosition = 'CenterScreen'
 $form.Size = New-Object Drawing.Size(900, 640)
 $form.BackColor = [Drawing.Color]::FromArgb(24, 28, 36)
 $form.ForeColor = [Drawing.Color]::White
-$form.Font = New-Object Drawing.Font('Segoe UI', 11)
+$form.Font = New-Object Drawing.Font($face, 11)
 $form.KeyPreview = $true
 
 $title = New-Object Windows.Forms.Label
-$title.Text = 'Manzolo PE'; $title.Font = New-Object Drawing.Font('Segoe UI', 22, [Drawing.FontStyle]::Bold)
+$title.Text = 'Manzolo PE'; $title.Font = New-Object Drawing.Font($face, 22, [Drawing.FontStyle]::Bold)
 $title.AutoSize = $true; $title.Location = New-Object Drawing.Point(24, 14); $form.Controls.Add($title)
 
 $info = New-Object Windows.Forms.Label
