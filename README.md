@@ -192,8 +192,25 @@ Each tool keeps its own licence: read it before using it at work.
 
 ## Roadmap
 
-- Real hardware and Secure Boot tests.
-- The shell has its own list: search in the Start menu, keyboard navigation, a tray.
+Ideas, in the order we would do them (from a review by Codex, 2026-12-12; "save the data" is done):
+
+1. **Real hardware**: two or three PCs, Secure Boot, directly and from Ventoy; load `.inf` drivers
+   from the stick (storage, Ethernet) when the internal disk does not show up. Wi-Fi is not officially
+   supported in WinPE.
+2. **BitLocker, guided**: choose the volume, show the key ID, unlock with the recovery key, never
+   writing the key to a log.
+3. **Boot repair, guided**: find Windows and the system partition, back up the BCD, show what will be
+   done and ask; no automatic choice when there is more than one Windows or EFI partition.
+4. **Shell**: the first drive scan still blocks; removed devices; search in the Start menu and full
+   keyboard use; a clickable network panel (adapter, gateway, DNS; APIPA shown as no address); a list
+   for windows that do not fit in the taskbar.
+5. **Pinned versions and hashes** for every download, the ADK version included, and a manifest of
+   what went into each build, to rebuild a stick that was already tested.
+6. **Stricter CI**: the expected tool list, broken configurations, launcher regressions.
+7. **Short task sheets**: "disk not found", "Windows does not start", "save the documents".
+
+Not planned: more tools for their own sake, another redesign, a full tray, offline password reset,
+remote control. A memory test is better as a separate ISO next to this one on the Ventoy stick.
 
 ## Licence and credits
 
