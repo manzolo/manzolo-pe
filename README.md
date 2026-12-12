@@ -119,6 +119,21 @@ of writable space, too little for real tools.
 A tool that cannot be downloaded is skipped with a `WARNING` in `build.log`: a site that changes a
 link does not break your build. Only Explorer++ is mandatory.
 
+## Save the data before repairing
+
+The first thing to do on a PC that does not start, before any repair: on the desktop, or `Win+S`.
+It finds the Windows on the disks, lists its users with how many files each has, and copies the ones
+you choose (or any folder) to another drive, in `Saved-<date>\<user>`:
+
+- **it never deletes or moves anything**, on either side: robocopy without `/MIR` or `/MOV`;
+- it checks the space before starting, and asks before copying;
+- it skips caches and temporary folders and the junctions of `AppData` (they loop);
+- at the end it counts files and bytes at the destination against the source, and writes
+  `REPORT.txt` and `robocopy.log` next to the copy. If files could not be read, it says so and
+  advises imaging the disk first instead of insisting on a failing one.
+
+A locked BitLocker drive shows up without a size: unlock it first.
+
 ## The tools
 
 | Category | What you get |
@@ -126,7 +141,7 @@ link does not break your build. Only Explorer++ is mandatory.
 | Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3) |
 | System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others; [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) |
 | Disks | SMART health with [smartmontools](https://www.smartmontools.org) (`smartctl`), DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
-| Windows diagnosis | "Where is Windows?" (drive letters differ in WinPE), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), offline `sfc` and `DISM /ScanHealth`, BitLocker status |
+| Windows diagnosis | **Save the data before repairing** (below), "Where is Windows?" (drive letters differ in WinPE), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
 | Network | [Firefox](https://www.mozilla.org/firefox/) (ESR), start the network, TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
 | Windows tools | prompt, PowerShell, Notepad, Registry editor, Task manager |
 

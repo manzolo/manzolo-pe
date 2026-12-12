@@ -183,7 +183,7 @@ if (-not $Base) {
         $dst = "$Pe\mount\ManzoloPE"
         New-Item -ItemType Directory -Force "$dst\Tools", "$dst\Scripts", "$dst\Shell" | Out-Null
         Copy-Item "$PSScriptRoot\menu\menu.ps1", "$PSScriptRoot\menu\menu.cmd" $dst
-        Copy-Item "$PSScriptRoot\scripts\*.cmd" "$dst\Scripts"
+        Copy-Item "$PSScriptRoot\scripts\*.cmd", "$PSScriptRoot\scripts\*.ps1" "$dst\Scripts"
         Set-Content "$dst\lang.txt" $Lang -Encoding Ascii
         Copy-Item "$PSScriptRoot\menu\menu.cmd", "$PSScriptRoot\menu\shell.cmd" "$Pe\mount\Windows\System32"
         Copy-Item "$PSScriptRoot\menu\startnet.cmd" "$Pe\mount\Windows\System32\startnet.cmd" -Force
@@ -206,6 +206,7 @@ if (-not $Base) {
             if ($e.args) { $o.args = $e.args }
             if ($e.desktop) { $o.desktop = $true }
             if ($e.winKey) { $o.winKey = $e.winKey }
+            if ($e.icon) { $o.icon = $e.icon }
             [void]$items.Add($o)
         }
         $media = "$Pe\media\ManzoloPE\Programs"; $inWim = "$dst\Programs"; $got = 0; $missed = @()
