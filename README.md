@@ -3,11 +3,19 @@
 [![build](https://github.com/manzolo/manzolo-pe/actions/workflows/build.yml/badge.svg)](https://github.com/manzolo/manzolo-pe/actions/workflows/build.yml)
 
 Your own **WinPE**, built from scratch with Microsoft's free tools: the minimal Windows that boots
-from a USB stick, with a command prompt and PowerShell. One script, about 15 minutes, a ~540 MB ISO
-that boots in BIOS and UEFI (tested from [Ventoy](https://www.ventoy.net)).
+from a USB stick, with a start-up menu, a file manager and your own portable tools. One script,
+about 15 minutes, a ~545 MB ISO that boots in BIOS and UEFI (tested from [Ventoy](https://www.ventoy.net)).
 
-This is the **base**: no desktop, no menus, just the prompt, PowerShell, DISM, DiskPart, Notepad,
-Regedit and Task Manager. A start-up menu and portable tools are the next step (see [Roadmap](#roadmap)).
+![The start-up menu, Italian build, booted from Ventoy in UEFI: the stick is drive C: and its tool is the green button](docs/menu.png)
+
+- **The menu** opens by itself: files ([Explorer++](https://github.com/derceg/explorerplusplus)),
+  command prompt, PowerShell, Notepad, Registry, Task manager, DiskPart, network, reboot, shut down,
+  and the drives it sees with label and size. Every button has a key (1-8, R, 0, X).
+- **Your tools, no rebuild**: put portable programs in a `ManzoloPE\Tools` folder on the stick (or
+  any drive): `Tools\MyTool.exe`, `.cmd`, `.bat`, or `Tools\MyTool\MyTool.exe`. They appear as
+  green buttons (keys A, B, C…); *Refresh* (R) finds a stick plugged in later.
+- Closing the menu leaves the command prompt; type `menu` to open it again.
+- `-Base` builds the bare WinPE instead (prompt only), as `ManzoloPE-base.iso`.
 
 > **No ISO is published here, on purpose.** The Windows ADK licence does not allow redistributing
 > WinPE. This repository holds the recipe: you download the ADK from Microsoft and build your own.
@@ -25,11 +33,12 @@ Subtitles as text: [English](docs/howto.en.srt), [Italian](docs/howto.it.srt).*
 On any Windows 10/11 or Windows Server (amd64), in PowerShell **as administrator**:
 
 ```powershell
-Invoke-WebRequest https://raw.githubusercontent.com/manzolo/manzolo-pe/main/build-manzolo-pe.ps1 -OutFile build-manzolo-pe.ps1
-powershell -ExecutionPolicy Bypass -File .\build-manzolo-pe.ps1
+Invoke-WebRequest https://github.com/manzolo/manzolo-pe/archive/refs/heads/main.zip -OutFile manzolo-pe.zip
+Expand-Archive manzolo-pe.zip . -Force
+powershell -ExecutionPolicy Bypass -File .\manzolo-pe-main\build-manzolo-pe.ps1
 ```
 
-Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE-base.iso (540 MB) sha256 …`.
+Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE.iso (543 MB) sha256 …`.
 Copy the ISO to a Ventoy stick (or burn it) and boot it.
 
 Another language and keyboard, for example Italian:
@@ -40,6 +49,7 @@ powershell -ExecutionPolicy Bypass -File .\build-manzolo-pe.ps1 -Lang it-it -Inp
 
 | Parameter | Default | What it is |
 |---|---|---|
+| `-Base` | off | the bare WinPE (prompt only), no menu, no Explorer++ |
 | `-Work` | `C:\ManzoloPE` | work folder: downloads, the mounted image, the ISO, `build.log` |
 | `-Packages` | the six below | optional components, space separated, in dependency order |
 | `-Lang` | `en-us` | language pack added for every component |
@@ -80,6 +90,12 @@ MakeWinPEMedia /ISO C:\WinPE_amd64 C:\WinPE_amd64\WinPE.iso
 The six packages give you PowerShell with the storage and DISM cmdlets. The order matters:
 PowerShell needs WMI, .NET and Scripting before it.
 
+**4. The Manzolo PE layer** (what `-Base` skips), while the image is still mounted: `menu\` of this
+repository goes to `X:\ManzoloPE`, Explorer++ (latest x64 release, downloaded at build time) to
+`X:\ManzoloPE\Tools\Explorer++`, and `menu\startnet.cmd` replaces `Windows\System32\startnet.cmd`,
+so after `wpeinit` the menu opens. The menu is PowerShell with Windows Forms: it needs WinPE-NetFX
+and WinPE-PowerShell, which are among the six packages.
+
 ## Things that bit us
 
 - **DISM writes its progress to stderr.** In PowerShell with `$ErrorActionPreference = 'Stop'` a
@@ -90,6 +106,12 @@ PowerShell needs WMI, .NET and Scripting before it.
   work already done. Press Esc, or run the script without a console.
 - **Start-menu search may open a web search** instead of the ADK prompt. Use the shortcut in
   *Windows Kits*, or run `DandISetEnv.bat` from the Deployment Tools folder.
+- **A PowerShell script with accents must be saved as UTF-8 with BOM**: Windows PowerShell 5.1 reads
+  a file without BOM as ANSI ("attività" became "attivitÃ").
+- **`Get-PSDrive` does not see a stick plugged in after PowerShell started**: the menu asks
+  `Win32_LogicalDisk` instead.
+- **The WinPE font is italic** (Segoe UI is not in WinPE and the fallback looks slanted): it is
+  WinPE, not the menu; Explorer++ looks the same.
 - **Testing in QEMU: use `-cpu host`.** With the default `qemu64` CPU this WinPE shows the Windows
   logo and reboots.
 - **Testing in QEMU, UEFI, from Ventoy: use `virtio-vga`.** With `-vga std` Windows runs but the
@@ -101,15 +123,17 @@ PowerShell needs WMI, .NET and Scripting before it.
 |---|---|
 | Build on Windows 11, from a clean snapshot | ok, ~15 minutes on 2 vCPU |
 | Build on GitHub's Windows runner | see the badge above |
-| Boot the ISO in QEMU, BIOS and UEFI | reaches the prompt (`wpeinit`, then `X:\>`) |
+| Boot the ISO in QEMU, BIOS and UEFI | base: reaches the prompt; with the menu: the menu opens, network up |
+| Menu: Explorer++, tools from a stick, refresh | ok in QEMU (a USB stick with an MBR partition) |
 | Boot from Ventoy 1.1.x in QEMU, BIOS and UEFI | reaches the prompt |
 | Real hardware, Secure Boot | not tested yet |
 
 ## Roadmap
 
-- A menu at start-up instead of the bare prompt: file manager, the Windows utilities already
-  inside (Notepad, Regedit, Task Manager, DiskPart), network, reboot and shut down.
-- A folder of your own portable tools, added as menu entries.
+- A few curated portable tools fetched at build time (7-Zip, a disk tool, a browser), each from its
+  own release page, so nothing is redistributed here.
+- A desktop with a taskbar is out of scope: that needs files from a full Windows install
+  (what PhoenixPE-style builders do).
 
 ## Licence and credits
 

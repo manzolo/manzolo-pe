@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-  Manzolo PE base: builds a WinPE ISO from scratch with Microsoft's ADK.
+  Manzolo PE: builds a WinPE ISO from scratch with Microsoft's ADK, with a start-up menu.
 
 .DESCRIPTION
   Runs on any Windows 10/11 or Windows Server (amd64), as administrator, with no window needed
@@ -9,9 +9,13 @@
     1. Windows ADK 10.1.26100 (Deployment Tools only: ~100 MB instead of ~2 GB)
     2. WinPE add-on, same version (the two must match)
     3. copype amd64 -> Dism mount -> optional packages + language packs -> keyboard -> commit
-    4. MakeWinPEMedia /ISO -> <Work>\ManzoloPE-base.iso (~540 MB), with its sha256 next to it
+    4. the Manzolo PE layer (skipped with -Base): the start-up menu (menu\ in this repository),
+       Explorer++ as file manager (downloaded from its GitHub releases), startnet.cmd that opens the menu
+    5. MakeWinPEMedia /ISO -> <Work>\ManzoloPE.iso (or ManzoloPE-base.iso with -Base), sha256 next to it
   Log: <Work>\build.log (DISM's own log: C:\Windows\Logs\DISM\dism.log).
 
+.PARAMETER Base
+  Build the bare WinPE (prompt only), without the menu and Explorer++.
 .PARAMETER Work
   Work folder. Default C:\ManzoloPE.
 .PARAMETER Packages
@@ -28,11 +32,12 @@
 
 .NOTES
   Exit codes: 0 ok, 1 ADK or add-on install failed, 2 copype or mount, 3 a package, 4 keyboard,
-  5 commit, 6 ISO, 7 no ISO at the end.
+  5 commit, 6 ISO, 7 no ISO at the end, 8 the Manzolo PE layer (menu files, Explorer++).
   A newer ADK: change the two links below, both together
   (https://learn.microsoft.com/windows-hardware/get-started/adk-install).
 #>
 param(
+    [switch]$Base,
     [string]$Work = 'C:\ManzoloPE',
     [string]$Packages = 'WinPE-WMI WinPE-NetFX WinPE-Scripting WinPE-PowerShell WinPE-StorageWMI WinPE-DismCmdlets',
     [string]$Lang = 'en-us',
@@ -43,7 +48,9 @@ $ProgressPreference = 'SilentlyContinue'   # Invoke-WebRequest is many times fas
 $AdkUrl   = 'https://go.microsoft.com/fwlink/?linkid=2289980'   # adksetup.exe, ADK 10.1.26100
 $WinPEUrl = 'https://go.microsoft.com/fwlink/?linkid=2289981'   # adkwinpesetup.exe, same version
 $Kit = 'C:\Program Files (x86)\Windows Kits\10\Assessment and Deployment Kit'
-$Dl  = "$Work\download"; $Pe = "$Work\WinPE_amd64"; $Iso = "$Work\ManzoloPE-base.iso"
+$Dl  = "$Work\download"; $Pe = "$Work\WinPE_amd64"
+$Name = if ($Base) { 'ManzoloPE-base' } else { 'ManzoloPE' }
+$Iso = "$Work\$Name.iso"
 
 New-Item -ItemType Directory -Force $Dl | Out-Null
 $Log = "$Work\build.log"
@@ -71,27 +78,60 @@ if (Test-Path $Pe) { Remove-Item -Recurse -Force $Pe }
 $loop = ($Packages -split '\s+' | Where-Object { $_ } | ForEach-Object {
     "Dism /Image:`"$Pe\mount`" /Add-Package /PackagePath:`"%OC%\$_.cab`" /PackagePath:`"%OC%\$Lang\${_}_$Lang.cab`" || exit /b 3"
 }) -join "`r`n"
-$bat = @"
-@echo off
-call "$Kit\Deployment Tools\DandISetEnv.bat" >nul
+$env_ = "call `"$Kit\Deployment Tools\DandISetEnv.bat`" >nul"
+function Run-Cmd($label, $body) {
+    $f = "$Work\$label.cmd"
+    Set-Content $f "@echo off`r`n$env_`r`n$body" -Encoding Ascii
+    # cmd does the redirection itself: DISM's progress on stderr never becomes a PowerShell error.
+    cmd /c "`"$f`" >> `"$Log`" 2>&1"
+    return $LASTEXITCODE
+}
+function Fail($rc, $what) { T "build failed at step $rc ($what, see $Log)"; exit $rc }
+
+T "building: copype, packages + $Lang, keyboard $InputLocale"
+$rc = Run-Cmd 'build-1' @"
 call copype amd64 "$Pe" || exit /b 2
 Dism /Mount-Image /ImageFile:"$Pe\media\sources\boot.wim" /Index:1 /MountDir:"$Pe\mount" || exit /b 2
 set OC=%WinPERoot%\amd64\WinPE_OCs
 $loop
 Dism /Image:"$Pe\mount" /Set-InputLocale:$InputLocale || exit /b 4
+"@
+if ($rc) { Fail $rc 'image' }
+
+if (-not $Base) {
+    try {
+        T 'adding the Manzolo PE layer: menu, Explorer++, startnet.cmd'
+        $dst = "$Pe\mount\ManzoloPE"
+        New-Item -ItemType Directory -Force "$dst\Tools" | Out-Null
+        Copy-Item "$PSScriptRoot\menu\menu.ps1", "$PSScriptRoot\menu\menu.cmd" $dst
+        Set-Content "$dst\lang.txt" $Lang -Encoding Ascii
+        Copy-Item "$PSScriptRoot\menu\menu.cmd" "$Pe\mount\Windows\System32\menu.cmd"
+        Copy-Item "$PSScriptRoot\menu\startnet.cmd" "$Pe\mount\Windows\System32\startnet.cmd" -Force
+        $zip = "$Dl\explorerpp_x64.zip"
+        if (-not (Test-Path $zip)) {
+            $rel = Invoke-RestMethod 'https://api.github.com/repos/derceg/explorerplusplus/releases/latest' -Headers @{ 'User-Agent' = 'manzolo-pe' }
+            $asset = $rel.assets | Where-Object name -like '*x64*.zip' | Select-Object -First 1
+            if (-not $asset) { throw 'no x64 zip in the latest Explorer++ release' }
+            T "downloading Explorer++ $($rel.tag_name)"
+            Invoke-WebRequest $asset.browser_download_url -OutFile $zip -UseBasicParsing
+        }
+        Expand-Archive $zip "$dst\Tools\Explorer++" -Force
+        if (-not (Get-ChildItem "$dst\Tools\Explorer++" -Recurse -Filter 'Explorer++.exe')) { throw 'Explorer++.exe not in the zip' }
+    } catch {
+        T "Manzolo PE layer failed: $_"
+        Run-Cmd 'discard' "Dism /Unmount-Image /MountDir:`"$Pe\mount`" /Discard" | Out-Null
+        exit 8
+    }
+}
+
+T 'commit and ISO'
+$rc = Run-Cmd 'build-2' @"
 Dism /Unmount-Image /MountDir:"$Pe\mount" /Commit || exit /b 5
 call MakeWinPEMedia /ISO /F "$Pe" "$Iso" || exit /b 6
 "@
-Set-Content "$Work\build.cmd" $bat -Encoding Ascii
-T "building: copype, packages + $Lang, keyboard $InputLocale, commit, ISO"
-# cmd does the redirection itself: DISM's progress on stderr never becomes a PowerShell error.
-cmd /c "`"$Work\build.cmd`" >> `"$Log`" 2>&1"
-$rc = $LASTEXITCODE
-if ($rc -ne 0 -or -not (Test-Path $Iso)) {
-    if (-not $rc) { $rc = 7 }
-    T "build failed at step $rc (see $Log)"; exit $rc
-}
+if ($rc) { Fail $rc 'commit or ISO' }
+if (-not (Test-Path $Iso)) { Fail 7 'no ISO' }
 $h = (Get-FileHash $Iso -Algorithm SHA256).Hash.ToLower()
-Set-Content "$Iso.sha256" "$h  ManzoloPE-base.iso" -Encoding Ascii
+Set-Content "$Iso.sha256" "$h  $Name.iso" -Encoding Ascii
 T ("done: {0} ({1:N0} MB) sha256 {2}" -f $Iso, ((Get-Item $Iso).Length / 1MB), $h)
 exit 0

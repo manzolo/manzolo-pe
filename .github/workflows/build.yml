@@ -6,7 +6,7 @@ name: build
 on:
   push:
     branches: [main]
-    paths: ['build-manzolo-pe.ps1', '.github/workflows/build.yml']
+    paths: ['build-manzolo-pe.ps1', 'menu/**', '.github/workflows/build.yml']
   workflow_dispatch:
   schedule:
     - cron: '17 5 3 * *'   # the 3rd of every month
@@ -20,15 +20,16 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Build Manzolo PE base
+      - name: Build Manzolo PE (with the menu)
         shell: powershell
         run: .\build-manzolo-pe.ps1
       - name: Check the ISO
         shell: powershell
         run: |
-          $iso = Get-Item C:\ManzoloPE\ManzoloPE-base.iso
+          $iso = Get-Item C:\ManzoloPE\ManzoloPE.iso
           "{0:N0} MB" -f ($iso.Length / 1MB)
-          Get-Content C:\ManzoloPE\ManzoloPE-base.iso.sha256
+          Get-Content C:\ManzoloPE\ManzoloPE.iso.sha256
+          if (-not (Select-String -Path C:\ManzoloPE\build.log -Pattern 'adding the Manzolo PE layer' -Quiet)) { throw 'the menu layer did not run' }
           if ($iso.Length -lt 300MB) { throw "ISO too small: $($iso.Length) bytes" }
           $ok = (Select-String -Path C:\ManzoloPE\build.log -Pattern 'The operation completed successfully').Count
           "DISM operations completed: $ok"
