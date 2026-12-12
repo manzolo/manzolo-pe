@@ -1,0 +1,9 @@
+*.iso
+*.iso.sha256
+*.wim
+*.exe
+*.mp4
+*.mkv
+out/
+download/
+build.log

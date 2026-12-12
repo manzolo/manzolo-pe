@@ -1,0 +1,71 @@
+1
+00:00:02,000 --> 00:00:14,285
+Una WinPE è il Windows minimo che parte da una chiavetta: quello dentro Strelec e Hiren's. Oggi ce la facciamo da soli, da zero, con gli attrezzi gratuiti di Microsoft.
+
+2
+00:00:59,000 --> 00:01:06,912
+Si parte dalla pagina di Microsoft «Scaricare e installare Windows ADK». Qui ci sono i due pezzi che servono.
+
+3
+00:01:49,000 --> 00:02:04,141
+Il primo è l'ADK, con gli attrezzi. Il secondo è il componente aggiuntivo WinPE, con la WinPE vera. Devono essere della stessa versione: qui, settembre 2026.
+
+4
+00:02:04,391 --> 00:02:10,279
+Scarichiamo l'ADK: è un installatore piccolo, i pezzi li scarica lui durante l'installazione.
+
+5
+00:02:31,000 --> 00:02:38,912
+E poi il componente aggiuntivo WinPE. Tutti e due finiscono nella cartella Download.
+
+6
+00:02:58,000 --> 00:03:07,448
+Apriamo PowerShell come amministratore, nella cartella Download. Eccoli: adksetup e adkwinpesetup.
+
+7
+00:03:28,000 --> 00:03:40,730
+Installiamo l'ADK senza finestre. Con features chiediamo solo i Deployment Tools: un centinaio di mega invece di due giga. Nella versione grafica è l'unica spunta da lasciare.
+
+8
+00:04:01,830 --> 00:04:11,555
+Poi il componente WinPE, sempre senza finestre. Questo porta l'immagine di base, boot.wim, e i pacchetti opzionali.
+
+9
+00:05:06,570 --> 00:05:16,157
+L'ADK installa un prompt già pronto: Deployment and Imaging Tools Environment, nel menu Start sotto Windows Kits. Va aperto come amministratore.
+
+10
+00:05:40,370 --> 00:05:50,981
+Primo comando: copype amd64 crea la cartella di lavoro sul disco C. Dentro, il file boot.wim è la WinPE.
+
+11
+00:06:09,570 --> 00:06:16,344
+Dism Mount-Image apre boot.wim nella cartella mount, per poterla modificare.
+
+12
+00:07:20,200 --> 00:07:27,347
+I pacchetti opzionali stanno in WinPE_OCs: mettiamo il percorso in una variabile, OC.
+
+13
+00:07:49,000 --> 00:08:00,137
+Un ciclo for aggiunge sei pacchetti, ognuno con la sua lingua italiana: WMI, .NET, gli script, PowerShell, la gestione dei dischi e i comandi di DISM.
+
+14
+00:09:11,610 --> 00:09:14,437
+Set-InputLocale mette la tastiera italiana.
+
+15
+00:10:16,110 --> 00:10:23,300
+Unmount-Image con Commit chiude l'immagine e salva le modifiche dentro boot.wim.
+
+16
+00:11:24,510 --> 00:11:31,241
+Ultimo comando: MakeWinPEMedia con ISO crea il file da mettere su Ventoy.
+
+17
+00:12:32,860 --> 00:12:38,290
+Eccola: WinPE.iso, circa cinquecentoquaranta mega.
+
+18
+00:13:28,760 --> 00:13:38,859
+Il passo dopo è copiarla su Ventoy e provarla. Dentro ci sono il prompt e PowerShell: i programmi portatili si aggiungono dopo.

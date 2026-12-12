@@ -1,0 +1,42 @@
+name: build
+
+# Builds the WinPE from scratch on a clean Windows, to prove the recipe still works
+# (Microsoft's links and ADK versions change). The ISO is NOT published: the ADK licence
+# does not allow redistributing WinPE. Only the build log is kept.
+on:
+  push:
+    branches: [main]
+    paths: ['build-manzolo-pe.ps1', '.github/workflows/build.yml']
+  workflow_dispatch:
+  schedule:
+    - cron: '17 5 3 * *'   # the 3rd of every month
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Manzolo PE base
+        shell: powershell
+        run: .\build-manzolo-pe.ps1
+      - name: Check the ISO
+        shell: powershell
+        run: |
+          $iso = Get-Item C:\ManzoloPE\ManzoloPE-base.iso
+          "{0:N0} MB" -f ($iso.Length / 1MB)
+          Get-Content C:\ManzoloPE\ManzoloPE-base.iso.sha256
+          if ($iso.Length -lt 300MB) { throw "ISO too small: $($iso.Length) bytes" }
+          $ok = (Select-String -Path C:\ManzoloPE\build.log -Pattern 'The operation completed successfully').Count
+          "DISM operations completed: $ok"
+          if ($ok -lt 9) { throw "expected at least 9 completed DISM operations, got $ok" }
+      - name: Keep the build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: C:\ManzoloPE\build.log
+          if-no-files-found: ignore
