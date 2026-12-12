@@ -4,7 +4,7 @@
 
 Your own **WinPE**, built from scratch with Microsoft's free tools: the minimal Windows that boots
 from a USB stick, with a desktop, a taskbar, a Start menu and a set of free tools to repair
-and recover a Windows PC that does not start. One script, about 15 minutes, a ~835 MB ISO that boots in BIOS and UEFI (tested from
+and recover a Windows PC that does not start. One script, about 15 minutes, a ~1.2 GB ISO that boots in BIOS and UEFI (tested from
 [Ventoy](https://www.ventoy.net)).
 
 ![The desktop and the Start menu, Italian build](docs/shell.png)
@@ -44,7 +44,7 @@ Expand-Archive manzolo-pe.zip . -Force
 powershell -ExecutionPolicy Bypass -File .\manzolo-pe-main\build-manzolo-pe.ps1
 ```
 
-Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE.iso (833 MB) sha256 …`.
+Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE.iso (1,183 MB) sha256 …`.
 Copy the ISO to a Ventoy stick (or burn it) and boot it.
 
 Another language and keyboard, for example Italian:
@@ -123,16 +123,16 @@ link does not break your build. Only Explorer++ is mandatory.
 
 | Category | What you get |
 |---|---|
-| Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad++](https://notepad-plus-plus.org) |
-| System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others |
-| Disks | DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
+| Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3) |
+| System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others; [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) |
+| Disks | SMART health with [smartmontools](https://www.smartmontools.org) (`smartctl`), DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
 | Windows diagnosis | "Where is Windows?" (drive letters differ in WinPE), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), offline `sfc` and `DISM /ScanHealth`, BitLocker status |
-| Network | start the network, TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
+| Network | [Firefox](https://www.mozilla.org/firefox/) (ESR), start the network, TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
 | Windows tools | prompt, PowerShell, Notepad, Registry editor, Task manager |
 
-All of them were started inside the built image (QEMU): the ones that did not start are not in the
-list (System Informer: side-by-side error). To add one, add a package to `tools.json`: a `url` or
-a `github` repository with an `asset` pattern, the `kind` (`zip`, `msi`, `exe`) and its Start menu
+All of them were started inside the built image (QEMU): the ones that did not start cleanly are not in the
+list (System Informer: side-by-side error; Notepad++: an icon error at every start, replaced by Notepad3). To add one, add a package to `tools.json`: a `url` or
+a `github` repository with an `asset` pattern, the `kind` (`zip`, `msi`, `exe`, or `7z` for an installer that is an archive underneath) and its Start menu
 `entries`. Left out on purpose: HWiNFO (its licence does not allow bundling without permission).
 Each tool keeps its own licence: read it before using it at work.
 
@@ -170,14 +170,13 @@ Each tool keeps its own licence: read it before using it at work.
 | Build on Windows 11, from a clean snapshot | ok, ~15 minutes on 2 vCPU |
 | Build on GitHub's Windows runner | see the badge above |
 | Boot the ISO in QEMU, BIOS and UEFI | base: reaches the prompt; full: the desktop opens, network up |
-| Every tool of the list started inside the image | ok in QEMU (14 of the 15 first candidates; the one that failed was removed) |
+| Every tool of the list started inside the image | ok in QEMU, Firefox included; the two that did not start cleanly were removed |
 | Tools from a stick in the Start menu | ok in QEMU (a USB stick with an MBR partition) |
 | Boot from Ventoy 1.1.x in QEMU, BIOS and UEFI | reaches the prompt |
 | Real hardware, Secure Boot | not tested yet |
 
 ## Roadmap
 
-- SMART from the command line (smartmontools), CPU-Z, a browser.
 - Real hardware and Secure Boot tests.
 - The shell has its own list: search in the Start menu, keyboard navigation, a tray.
 

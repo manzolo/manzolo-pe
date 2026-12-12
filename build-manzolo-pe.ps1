@@ -136,7 +136,8 @@ function Get-Download($pkg) {
         $url = $asset.browser_download_url; $ver = $rel.tag_name
     } else { $url = $pkg.url; $ver = '' }
     # The version is in the cached name: a new release is downloaded again, not taken from an old file.
-    $file = "$Dl\$($pkg.id)-" + $(if ($ver) { ($ver -replace '[^\w.-]', '_') + '-' }) + ([IO.Path]::GetFileName(([uri]$url).AbsolutePath))
+    $leaf = [IO.Path]::GetFileName(([uri]$url).AbsolutePath); if (-not $leaf) { $leaf = 'download.bin' }   # a "latest" link has no file name
+    $file = "$Dl\$($pkg.id)-" + $(if ($ver) { ($ver -replace '[^\w.-]', '_') + '-' }) + $leaf
     if (-not (Test-Path $file)) {
         T "downloading $($pkg.id) $ver"
         try { Invoke-WebRequest $url -OutFile $file -UseBasicParsing -UserAgent 'Mozilla/5.0 manzolo-pe' }
@@ -153,6 +154,12 @@ function Expand-Package($pkg, $file, $dir) {
         'msi' {   # administrative install: unpacks the files, installs nothing
             $p = Start-Process msiexec.exe -ArgumentList "/a `"$file`" /qn TARGETDIR=`"$dir`"" -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "msiexec /a exit $($p.ExitCode)" }
+        }
+        '7z' {   # installers that are archives underneath (NSIS, 7z SFX): unpacked with the 7-Zip downloaded just before
+            $z = Get-ChildItem "$Pe\media\ManzoloPE\Programs\7zip", "$Pe\mount\ManzoloPE\Programs\7zip" -Recurse -Filter 7z.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+            if (-not $z) { throw 'needs the 7zip package before it in tools.json' }
+            & $z.FullName x $file "-o$dir" -y | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "7z exit $LASTEXITCODE" }
         }
         default { throw "unknown kind $($pkg.kind)" }
     }
@@ -217,7 +224,8 @@ if (-not $Base) {
                     if (-not $exe) { throw "$($e.exe) is not in the package" }
                     $rel = $exe.FullName.Substring($dir.Length)
                     if ($e.prompt) {   # a prompt opened in the package folder, for its command line tools
-                        Set-Content (Join-Path $exe.DirectoryName 'prompt.cmd') "@echo off`r`ncd /d `"%~dp0`"`r`ndir /w *.exe`r`ncmd /k" -Encoding Ascii
+                        $first = if ($e.promptCmd) { $e.promptCmd } else { 'dir /w *.exe' }
+                        Set-Content (Join-Path $exe.DirectoryName 'prompt.cmd') "@echo off`r`ncd /d `"%~dp0`"`r`n$first`r`ncmd /k" -Encoding Ascii
                         $rel = $rel.Substring(0, $rel.Length - $exe.Name.Length) + 'prompt.cmd'
                     }
                     $root = if ($dir.StartsWith("$Pe\mount")) { 'X:' + $dir.Substring("$Pe\mount".Length) } else { '?:' + $dir.Substring("$Pe\media".Length) }
