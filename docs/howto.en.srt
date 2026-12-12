@@ -3,69 +3,69 @@
 A WinPE is the minimal Windows that boots from a USB stick: the one inside the well-known rescue disks. Today we build our own, from scratch, with Microsoft's free tools.
 
 2
-00:00:59,000 --> 00:01:06,635
+00:00:16,290 --> 00:00:23,925
 We start from Microsoft's page «Download and install the Windows ADK». The two pieces we need are here.
 
 3
-00:01:49,000 --> 00:02:02,466
+00:00:26,200 --> 00:00:39,666
 The first is the ADK, with the tools. The second is the WinPE add-on, with WinPE itself. They must be the same version: here, September 2026.
 
 4
-00:02:04,000 --> 00:02:10,358
+00:00:41,200 --> 00:00:47,558
 We download the ADK: it is a small installer, it fetches the pieces during the installation.
 
 5
-00:02:31,000 --> 00:02:36,597
+00:00:49,560 --> 00:00:55,157
 Then the WinPE add-on. Both end up in the Downloads folder.
 
 6
-00:02:58,000 --> 00:03:07,725
+00:00:59,960 --> 00:01:09,685
 We open PowerShell as administrator, in the Downloads folder. Here they are: adksetup and adkwinpesetup.
 
 7
-00:03:28,000 --> 00:03:41,839
+00:01:11,680 --> 00:01:25,519
 We install the ADK with no windows. With features we ask for the Deployment Tools only: about a hundred megabytes instead of two gigabytes. In the graphical setup it is the only box to keep.
 
 8
-00:04:01,830 --> 00:04:13,049
+00:01:27,520 --> 00:01:38,739
 Then the WinPE add-on, again with no windows. It brings the base image, boot.wim, and the optional packages.
 
 9
-00:05:06,570 --> 00:05:16,765
+00:01:44,060 --> 00:01:54,255
 The ADK installs a ready-made prompt: Deployment and Imaging Tools Environment, in the Start menu under Windows Kits. Open it as administrator.
 
 10
-00:05:40,370 --> 00:05:49,306
+00:01:56,250 --> 00:02:05,186
 First command: copype amd64 creates the working folder on drive C. Inside it, the file boot.wim is the WinPE.
 
 11
-00:06:09,570 --> 00:06:14,488
+00:02:08,860 --> 00:02:13,778
 Dism Mount-Image opens boot.wim in the mount folder, so we can change it.
 
 12
-00:07:20,200 --> 00:07:26,323
+00:02:24,690 --> 00:02:30,813
 The optional packages are in WinPE_OCs: we put the path in a variable, OC.
 
 13
-00:07:49,000 --> 00:08:00,233
+00:02:33,840 --> 00:02:45,073
 A for loop adds six packages, each with its language pack: WMI, .NET, scripting, PowerShell, storage management and the DISM cmdlets.
 
 14
-00:09:11,610 --> 00:09:16,987
+00:02:53,350 --> 00:02:58,727
 Set-InputLocale sets the keyboard layout: here, Italian.
 
 15
-00:10:16,110 --> 00:10:21,956
+00:03:00,730 --> 00:03:06,576
 Unmount-Image with Commit closes the image and saves the changes into boot.wim.
 
 16
-00:11:24,510 --> 00:11:30,537
+00:03:20,330 --> 00:03:26,357
 Last command: MakeWinPEMedia with ISO creates the file to copy onto a Ventoy stick.
 
 17
-00:12:32,860 --> 00:12:37,725
+00:03:29,180 --> 00:03:34,045
 Here it is: WinPE.iso, about five hundred and forty megabytes.
 
 18
-00:13:28,760 --> 00:13:36,864
+00:03:36,610 --> 00:03:44,714
 The next step is to copy it to Ventoy and try it. Inside there are the prompt and PowerShell: portable programs come later.

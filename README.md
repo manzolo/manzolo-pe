@@ -16,7 +16,7 @@ Regedit and Task Manager. A start-up menu and portable tools are the next step (
 
 [![How to build it, step by step](docs/howto.png)](https://github.com/manzolo/manzolo-pe/releases/download/v1.0/manzolo-pe-howto.en.mp4)
 
-*14 minutes, English voice and subtitles (the Windows on screen is Italian; the waits are
+*Under 4 minutes, English voice and subtitles (the Windows on screen is Italian; the waits are
 fast-forwarded). [Italian version](https://github.com/manzolo/manzolo-pe/releases/download/v1.0/manzolo-pe-howto.it.mp4).
 Subtitles as text: [English](docs/howto.en.srt), [Italian](docs/howto.it.srt).*
 
@@ -116,4 +116,5 @@ PowerShell needs WMI, .NET and Scripting before it.
 The scripts and the documentation are under the [MIT licence](LICENSE). Windows, Windows PE and the
 Windows ADK are Microsoft's: this project is not affiliated with or endorsed by Microsoft, ships no
 Microsoft binaries, and what you build is subject to the ADK licence terms. The video's voice is
-synthetic (XTTS-v2, Coqui Public Model License: non-commercial use).
+synthetic (XTTS-v2, Coqui Public Model License: non-commercial use); the music is Erik Satie's
+Gymnopédie No. 1 played by Robin Alciatore for Musopen (public domain, via Wikimedia Commons).
