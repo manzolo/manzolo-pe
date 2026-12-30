@@ -17,6 +17,7 @@
     { "name": "DiskPart", "category": "disks", "path": "cmd.exe", "args": "/k echo list disk, list volume, exit & diskpart" },
     { "name": "Check a disk (read only)", "name_it": "Controlla un disco (sola lettura)", "category": "disks", "path": "X:\\ManzoloPE\\Scripts\\chkdsk-readonly.cmd" },
     { "name": "Save the data before repairing", "name_it": "Salva i dati prima di riparare", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\save-data.cmd", "desktop": true, "icon": "security", "winKey": "S" },
+    { "name": "Windows does not start (diagnosis and repair)", "name_it": "Windows non parte (diagnosi e riparazione)", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\boot-repair.cmd", "desktop": true, "icon": "repair", "winKey": "B" },
     { "name": "Where is Windows?", "name_it": "Dov'è Windows?", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\find-windows.cmd", "desktop": true },
     { "name": "Repair system files, offline (sfc)", "name_it": "Ripara i file di sistema, offline (sfc)", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\sfc-offline.cmd" },
     { "name": "Image health, offline (DISM, read only)", "name_it": "Salute dell'immagine, offline (DISM, sola lettura)", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\dism-scanhealth.cmd" },

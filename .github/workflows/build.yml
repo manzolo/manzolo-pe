@@ -6,7 +6,7 @@ name: build
 on:
   push:
     branches: [main]
-    paths: ['build-manzolo-pe.ps1', 'tools.json', 'menu/**', 'scripts/**', 'wallpaper/**', '.github/workflows/build.yml']
+    paths: ['build-manzolo-pe.ps1', 'tools.json', 'menu/**', 'scripts/**', 'tests/**', 'wallpaper/**', '.github/workflows/build.yml']
   workflow_dispatch:
   schedule:
     - cron: '17 5 3 * *'   # the 3rd of every month
@@ -16,10 +16,15 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: windows-2025
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+      - name: Boot repair, diagnosis and plans on made-up disks
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\boot-repair.Tests.ps1
+          if ($LASTEXITCODE) { throw 'the boot repair tests failed' }
       - name: Build Manzolo PE (shell and tools)
         shell: powershell
         env:
@@ -44,7 +49,7 @@ jobs:
           if ($ok -lt 9) { throw "expected at least 9 completed DISM operations, got $ok" }
       - name: Keep the build log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: build-log
           path: C:\ManzoloPE\build.log

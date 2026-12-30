@@ -14,6 +14,9 @@ and recover a Windows PC that does not start. One script, about 15 minutes, a ~1
   open windows, network address and clock, Start menu by category, `Win`, `Win+R`, `Win+E`.
 - **Tools to diagnose a PC**, each downloaded from its own site while you build (nothing is
   redistributed here): see [the list](#the-tools) below. Sysinternals included.
+- **Windows does not start?** [Save the data](#save-the-data-before-repairing) first, then a
+  [diagnosis and a guided repair of the boot](#windows-does-not-start-diagnosis-and-guided-repair):
+  every command shown and explained before it runs.
 - **Your tools, no rebuild**: put portable 64-bit programs in a `ManzoloPE\Tools` folder on the stick
   (or any drive): `Tools\MyTool.exe`, `.cmd`, `.bat`, or `Tools\MyTool\MyTool.exe`. They show up in
   the Start menu under "On the stick" the next time you open it.
@@ -134,6 +137,58 @@ you choose (or any folder) to another drive, in `Saved-<date>\<user>`:
 
 A locked BitLocker drive shows up without a size: unlock it first.
 
+## Windows does not start: diagnosis and guided repair
+
+For a Windows 10 or 11 that no longer starts: on the desktop, or `Win+B`. It reads, explains, and
+only then, if you ask, repairs, one command at a time.
+
+![The diagnosis: the partitions, what is wrong, what can be done](docs/boot-repair-diagnosis.png)
+
+1. **It says what each partition is**: EFI system, MSR, recovery, Windows (10 or 11, with its
+   build), with BitLocker if it is on; and whether the disk starts in UEFI mode (GPT) or BIOS (MBR).
+2. **It checks what the boot needs** and lists what is wrong in plain words: no EFI system
+   partition, or one that cannot be read; boot manager or boot configuration (BCD) missing, damaged,
+   or pointing to another partition; no active partition on a BIOS disk; `winload` missing; a
+   filesystem to check; an update left half done; the stick started in the wrong mode for that disk.
+3. **It proposes the repairs**, the one to start from first, each with its risk:
+
+   | Repair | When | Commands |
+   |---|---|---|
+   | Write the boot files again | BCD or boot manager missing or damaged | `bcdboot`, on BIOS also `bootsect` and the active flag |
+   | Format the EFI system partition and fill it again | the EFI partition cannot be read | `diskpart` (`format`), `bcdboot` |
+   | Create the EFI system partition | it was deleted | `diskpart` (`shrink`, `create partition efi`), `bcdboot` |
+   | Repair the system files | files of Windows missing or damaged | `sfc /scannow /offbootdir /offwindir` |
+   | Check and repair the component store | `sfc` could not repair | `dism /image /cleanup-image /scanhealth`, then `/restorehealth` |
+   | Undo the update left half done | Windows loops on an update | `dism /image /cleanup-image /revertpendingactions` |
+   | Check and repair the filesystem | the volume is marked dirty | `chkdsk`, then `chkdsk /f` |
+
+4. **Each repair is shown before it is run**: what to check first, then every command with what it
+   does in plain words, the ones that change the disk in red. You can have them written to a text
+   file and run them by hand, or run them from there.
+
+![A repair: the checks to do first, and each command explained](docs/boot-repair-plan.png)
+
+![Running it: a command that changes the disk wants the whole word](docs/boot-repair-run.png)
+
+*Shown in English; an Italian build (`-Lang it-it`) speaks Italian.*
+
+The rules it follows:
+
+- **looking changes nothing**: the diagnosis only reads (the partitions a PC starts from get a
+  drive letter for the session, which is not written to the disk);
+- **every command is asked for**: `Y` for the ones that read or copy, the whole word `YES` for the
+  ones that change the disk; Enter stops there, and a command that fails stops the rest;
+- **what is about to be replaced is copied first** to `ManzoloPE-boot-backup-<date>` on the
+  Windows drive, and the old BCD is renamed, not deleted;
+- **no guessing**: with more than one Windows or more than one EFI system partition, you choose;
+- **`sfc` and DISM work on the Windows that is off** (`/offwindir`, `/image`). DISM repairs from
+  Windows installation files of the same version when it finds them on another drive
+  (`\sources\install.wim` or `.esd`: a Windows stick, a mounted ISO), and says so when it does not;
+- after a repair the diagnosis runs again: it must come out clean.
+
+Repairing the boot is dangerous: a wrong partition number destroys data. **Save the data first**
+(above), and read each command before saying yes.
+
 ## The tools
 
 | Category | What you get |
@@ -141,7 +196,7 @@ A locked BitLocker drive shows up without a size: unlock it first.
 | Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3) |
 | System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others; [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) |
 | Disks | SMART health with [smartmontools](https://www.smartmontools.org) (`smartctl`), DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
-| Windows diagnosis | **Save the data before repairing** (below), "Where is Windows?" (drive letters differ in WinPE), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
+| Windows diagnosis | **Save the data before repairing** (above), "Where is Windows?" (drive letters differ in WinPE), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), **Windows does not start** (below: diagnosis and guided repair of the boot), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
 | Network | [Firefox](https://www.mozilla.org/firefox/) (ESR), start the network, TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
 | Windows tools | prompt, PowerShell, Notepad, Registry editor, Task manager |
 
@@ -188,19 +243,23 @@ Each tool keeps its own licence: read it before using it at work.
 | Every tool of the list started inside the image | ok in QEMU, Firefox included; the two that did not start cleanly were removed |
 | Tools from a stick in the Start menu | ok in QEMU (a USB stick with an MBR partition) |
 | Boot from Ventoy 1.1.x in QEMU, BIOS and UEFI | reaches the prompt |
-| Real hardware, Secure Boot | not tested yet |
+| Boot repair, Windows 11 on a UEFI disk (QEMU): BCD deleted; EFI partition zeroed; EFI partition deleted | each time Windows did not start before and reached the desktop after, also with a firmware that remembered nothing |
+| Boot repair, Windows 10 on a BIOS disk (QEMU): no active partition, no boot files | "No bootable device" before, Windows starts after. The stick was started in UEFI mode: started in BIOS mode, not tried |
+| `sfc` and DISM `/ScanHealth` on a Windows 11 that is off | both run and end clean, Windows starts afterwards; `/RestoreHealth` and the undo of a pending update were not run (nothing to repair) |
+| Boot repair, diagnosis and plans | `tests\boot-repair.Tests.ps1`: made-up disks, a healthy one and one per fault (runs in the Action) |
+| Real hardware, Secure Boot, BitLocker | not tested yet |
 
 ## Roadmap
 
-Ideas, in the order we would do them (from a review by Codex, 2026-12-12; "save the data" is done):
+Ideas, in the order we would do them (from a review by Codex, 2026-12-12; "save the data" and the guided boot repair are done):
 
 1. **Real hardware**: two or three PCs, Secure Boot, directly and from Ventoy; load `.inf` drivers
    from the stick (storage, Ethernet) when the internal disk does not show up. Wi-Fi is not officially
    supported in WinPE.
 2. **BitLocker, guided**: choose the volume, show the key ID, unlock with the recovery key, never
    writing the key to a log.
-3. **Boot repair, guided**: find Windows and the system partition, back up the BCD, show what will be
-   done and ask; no automatic choice when there is more than one Windows or EFI partition.
+3. **Boot repair on real PCs**: the guided repair is done and tried in virtual machines; a real PC
+   with BitLocker, a second system next to Windows, a 4K-sector disk.
 4. **Shell**: the first drive scan still blocks; removed devices; search in the Start menu and full
    keyboard use; a clickable network panel (adapter, gateway, DNS; APIPA shown as no address); a list
    for windows that do not fit in the taskbar.
