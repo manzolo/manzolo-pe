@@ -304,7 +304,8 @@ repository ([LICENSE](LICENSE)); the shell and its icon set are MIT in
   are in [docs/RIGHTS-AUDIT.md](docs/RIGHTS-AUDIT.md). Program icons visible in the screenshots belong
   to their projects.
 - **The wallpaper** (`wallpaper/manzolo-pe.jpg`) is an AI-generated picture (OpenAI's image tool, in
-  Codex) made from a family photo of the author as a child, with his consent. Whatever rights the
+  Codex) made from a family photo of the author as a child, with his consent. The photo was taken by a
+  member of his family and is used here with the family's agreement. Whatever rights the
   author holds in it are offered under the MIT licence; it is not a licence to the depicted person's
   identity. Use `-Wallpaper` or `-NoWallpaper` for your own build.
 - **The video** is not under MIT. Its voice is synthetic (XTTS-v2): the narration is subject to the

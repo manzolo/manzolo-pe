@@ -5,7 +5,8 @@
 > about its "Must fix" list: the README now states the scope of the MIT licence, the Windows PE
 > purpose (installation and recovery), the ADK terms before the quick start, the Coqui licence of
 > the video's voice with its link, the exact music file, and the wallpaper's provenance. The input of
-> the wallpaper is a family photo of the author; the screenshots show our own shell, with the icons of
+> the wallpaper is a family photo of the author, taken by a member of his family and used with the
+> family's agreement (stated by the author, 2026-12-30); the screenshots show our own shell, with the icons of
 > open-source programs.
 >
 > **2026-12-30**: a second review found that CPUID's [terms of service](https://www.cpuid.com/terms-of-service.html)
