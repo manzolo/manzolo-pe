@@ -194,7 +194,7 @@ Repairing the boot is dangerous: a wrong partition number destroys data. **Save 
 | Category | What you get |
 |---|---|
 | Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3) |
-| System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others; [CPU-Z](https://www.cpuid.com/softwares/cpu-z.html) |
+| System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others |
 | Disks | SMART health with [smartmontools](https://www.smartmontools.org) (`smartctl`), DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
 | Windows diagnosis | **Save the data before repairing** (above), "Where is Windows?" (drive letters differ in WinPE), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), **Windows does not start** (below: diagnosis and guided repair of the boot), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
 | Network | [Firefox](https://www.mozilla.org/firefox/) (ESR), start the network, TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
@@ -203,7 +203,8 @@ Repairing the boot is dangerous: a wrong partition number destroys data. **Save 
 All of them were started inside the built image (QEMU): the ones that did not start cleanly are not in the
 list (System Informer: side-by-side error; Notepad++: an icon error at every start, replaced by Notepad3). To add one, add a package to `tools.json`: a `url` or
 a `github` repository with an `asset` pattern, the `kind` (`zip`, `msi`, `exe`, or `7z` for an installer that is an archive underneath) and its Start menu
-`entries`. Left out on purpose: HWiNFO (its licence does not allow bundling without permission).
+`entries`. Left out on purpose: HWiNFO (its licence does not allow bundling without permission) and CPU-Z
+(CPUID's terms of service do not allow automated downloads from its site; put it in `ManzoloPE\Tools` on the stick yourself).
 Each tool keeps its own licence: read it before using it at work.
 
 ## Things that bit us

@@ -52,8 +52,6 @@
     { "id": "smartmontools", "github": "smartmontools/smartmontools", "asset": "*win32-setup.exe", "kind": "7z",
       "entries": [ { "name": "SMART: disk health (smartctl)", "name_it": "SMART: salute dei dischi (smartctl)", "category": "disks", "exe": "smartctl.exe", "prompt": true,
                      "promptCmd": "echo smartctl --scan lists the disks; smartctl -a /dev/sda shows health, errors, hours. & echo. & smartctl --scan" } ] },
-    { "id": "cpuz", "url": "https://download.cpuid.com/cpu-z/cpu-z_3.02.1-en.zip", "kind": "zip",
-      "entries": [ { "name": "CPU-Z (processor, board, memory)", "name_it": "CPU-Z (processore, scheda, memoria)", "category": "system", "exe": "cpuz_x64.exe" } ] },
     { "id": "firefox", "url": "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=win64&lang=en-US", "kind": "7z",
       "entries": [ { "name": "Firefox", "category": "network", "exe": "firefox.exe", "winKey": "W" } ] },
     { "id": "bluescreenview", "url": "https://www.nirsoft.net/utils/bluescreenview-x64.zip", "kind": "zip",

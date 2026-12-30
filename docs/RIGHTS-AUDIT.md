@@ -7,6 +7,9 @@
 > the video's voice with its link, the exact music file, and the wallpaper's provenance. The input of
 > the wallpaper is a family photo of the author; the screenshots show our own shell, with the icons of
 > open-source programs.
+>
+> **2026-12-30**: a second review found that CPUID's [terms of service](https://www.cpuid.com/terms-of-service.html)
+> do not allow automated queries to its site: **CPU-Z was removed from `tools.json`** (its row below is kept as history).
 
 **Read/inspection date: 2026-12-12. This date applies to every source link below.** Scope: the current local working trees, including uncommitted files; `manzolo-pe-shell` was read only. Verdicts concern publishing the recipes, shell and documentation, with each builder retaining their ISO. They do **not** approve distributing an ISO or guarantee future `latest` downloads. **UNVERIFIED** means the available evidence does not establish the point, not that infringement has been proved.
 
