@@ -307,7 +307,11 @@ if ($env:MANZOLO_PE_TEST) { return }
 # ---------------------------------------------------------------- reading the PC (changes nothing on the disks)
 $script:Given = @{}
 $Guid = @{ '{c12a7328-f81f-11d2-ba4b-00a0c93ec93b}' = 'ESP'; '{e3c9e316-0b5c-4db8-817d-f92df00215ae}' = 'MSR'
-           '{de94bba4-06d1-4d40-a16a-bfd50179d6ac}' = 'Recovery'; '{ebd0a0a2-b9e5-4433-87c0-68b6b72699c7}' = 'Data' }
+           '{de94bba4-06d1-4d40-a16a-bfd50179d6ac}' = 'Recovery'; '{ebd0a0a2-b9e5-4433-87c0-68b6b72699c7}' = 'Data'
+           # Linux: filesystem, root (x86-64), home, swap, LVM, LUKS. Windows cannot read them: that is not damage.
+           '{0fc63daf-8483-4772-8e79-3d69d8477de4}' = 'Linux'; '{4f68bce3-e8cd-4db1-96e7-fbcaf984b709}' = 'Linux'
+           '{933ac7e1-2eb4-4f13-b844-0e14e2aef915}' = 'Linux'; '{0657fd6d-a4ab-43c4-84e5-0933c84b4f4f}' = 'Linux'
+           '{e6d6d379-f507-44c2-a23c-238f2a3df928}' = 'Linux'; '{ca7d7ccb-63ed-4c53-861c-1742536059cc}' = 'Linux' }
 # The output of a command, as it comes. Progress lines (chkdsk, DISM) are redrawn on one line and kept out of the report.
 function Show-Native {
     process {
@@ -357,10 +361,14 @@ function Get-Parts {
     }
 }
 # The partitions a PC starts from have no letter: give them one, for this session only (it is not written on the disk).
+# The same for a large NTFS data partition that WinPE left without a letter: it may be the Windows we are looking for
+# (seen on a PC with five disks, 2026-12-30: Windows was there and nothing found it).
 function Mount-SystemParts($parts) {
     $done = $false
     foreach ($p in $parts) {
-        if (($p.Role -ne 'ESP' -and -not $p.Active) -or $p.Letter -or -not $p.FS) { continue }
+        $system = $p.Role -eq 'ESP' -or $p.Active
+        $maybeWindows = $p.Role -eq 'Data' -and $p.FS -eq 'NTFS' -and $p.Size -ge 16GB
+        if (-not ($system -or $maybeWindows) -or $p.Letter -or -not $p.FS) { continue }
         $l = Get-FreeLetter; if (-not $l) { continue }
         $file = Join-Path $env:TEMP 'manzolo-diskpart.txt'
         @("select disk $($p.Disk)", "select partition $($p.Part)", "assign letter=$($l.TrimEnd(':'))") | Set-Content $file -Encoding Ascii
@@ -427,7 +435,7 @@ function Get-SysState($p, $style) {
 }
 
 function Show-Disks($disks, $parts, $wins) {
-    $roles = @{ ESP = (L 'EFI system' 'sistema EFI'); MSR = (L 'MSR (reserved)' 'MSR (riservata)'); Recovery = (L 'recovery' 'ripristino'); Data = (L 'data' 'dati'); Other = (L 'other' 'altro') }
+    $roles = @{ ESP = (L 'EFI system' 'sistema EFI'); MSR = (L 'MSR (reserved)' 'MSR (riservata)'); Recovery = (L 'recovery' 'ripristino'); Data = (L 'data' 'dati'); Linux = 'Linux'; Other = (L 'other' 'altro') }
     foreach ($d in $disks) {
         Say ((L 'Disk {0}  {1}  {2}  {3}' 'Disco {0}  {1}  {2}  {3}') -f $d.Number, $d.FriendlyName, (Size $d.Size), $(if ($d.PartitionStyle -eq 'GPT') { L 'GPT: starts in UEFI mode' 'GPT: parte in UEFI' } elseif ($d.PartitionStyle -eq 'MBR') { L 'MBR: starts in BIOS (legacy) mode' 'MBR: parte in BIOS (legacy)' } else { "$($d.PartitionStyle)" })) Cyan
         foreach ($p in @($parts | Where-Object { $_.Disk -eq $d.Number })) {
@@ -436,7 +444,7 @@ function Show-Disks($disks, $parts, $wins) {
             if ($p.Locked) { $what += L ', BitLocker: LOCKED' ', BitLocker: BLOCCATA' } elseif ($p.Encrypted) { $what += ', BitLocker' }
             $win = $wins | Where-Object { $_.Letter -eq $p.Letter -and $p.Letter }
             if ($win) { $what = "$($win.Name) (build $($win.Build))" + $(if ($p.Encrypted) { ', BitLocker' }) + $(if ($p.Active) { L ', active' ', attiva' }) }
-            $fs = if ($p.FS) { $p.FS } elseif ($p.Role -eq 'MSR') { '-' } else { L 'unreadable' 'illeggibile' }
+            $fs = if ($p.FS) { $p.FS } elseif ($p.Role -eq 'MSR' -or $p.Role -eq 'Linux') { '-' } else { L 'unreadable' 'illeggibile' }
             Say ('   {0,2}  {1,-3} {2,-11} {3,9}   {4}' -f $p.Part, $p.Letter, $fs, (Size $p.Size), $what) $(if ($win) { 'Green' })
         }
     }

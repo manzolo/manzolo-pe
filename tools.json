@@ -22,7 +22,8 @@
     { "name": "Repair system files, offline (sfc)", "name_it": "Ripara i file di sistema, offline (sfc)", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\sfc-offline.cmd" },
     { "name": "Image health, offline (DISM, read only)", "name_it": "Salute dell'immagine, offline (DISM, sola lettura)", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\dism-scanhealth.cmd" },
     { "name": "BitLocker status", "name_it": "Stato di BitLocker", "category": "repair", "path": "X:\\ManzoloPE\\Scripts\\bitlocker-status.cmd" },
-    { "name": "Start the network", "name_it": "Avvia la rete", "category": "network", "path": "cmd.exe", "args": "/k wpeutil InitializeNetwork & ipconfig /all" }
+    { "name": "Start the network", "name_it": "Avvia la rete", "category": "network", "path": "cmd.exe", "args": "/k wpeutil InitializeNetwork & ipconfig /all" },
+    { "name": "No network? Drivers from this PC's Windows", "name_it": "Niente rete? Driver dal Windows di questo PC", "category": "network", "path": "X:\\ManzoloPE\\Scripts\\load-network-drivers.cmd", "desktop": true, "icon": "network" }
   ],
   "packages": [
     { "id": "explorerpp", "github": "derceg/explorerplusplus", "asset": "*x64.zip", "kind": "zip", "into": "wim", "optional": false,

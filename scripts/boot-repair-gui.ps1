@@ -106,7 +106,7 @@ function Show-Symptoms {
 
 # ---------------------------------------------------------------- 2. the map, the diagnosis, the repairs
 function Add-Map($pc) {
-    $roles = @{ ESP = (L 'EFI system' 'sistema EFI'); MSR = (L 'MSR (reserved)' 'MSR (riservata)'); Recovery = (L 'recovery' 'ripristino'); Data = (L 'data' 'dati'); Other = (L 'other' 'altro') }
+    $roles = @{ ESP = (L 'EFI system' 'sistema EFI'); MSR = (L 'MSR (reserved)' 'MSR (riservata)'); Recovery = (L 'recovery' 'ripristino'); Data = (L 'data' 'dati'); Linux = (L 'Linux: not for Windows' 'Linux: non per Windows'); Other = (L 'other' 'altro') }
     foreach ($d in $pc.Disks) {
         $how = if ($d.PartitionStyle -eq 'GPT') { L 'GPT: starts in UEFI mode' 'GPT: parte in UEFI' } elseif ($d.PartitionStyle -eq 'MBR') { L 'MBR: starts in BIOS (legacy) mode' 'MBR: parte in BIOS (legacy)' } else { "$($d.PartitionStyle)" }
         [void](Add-Text ((L 'Disk {0}   {1}   {2}   {3}' 'Disco {0}   {1}   {2}   {3}') -f $d.Number, $d.FriendlyName, (Size $d.Size), $how) 10 $Ui.Dim)
@@ -119,11 +119,11 @@ function Add-Map($pc) {
             $what = if ($win) { "$($win.Name)" } else { $roles[$p.Role] }
             if ($p.Active) { $what += L ', active' ', attiva' }
             if ($p.Locked) { $what += L ', BitLocker: LOCKED' ', BitLocker: BLOCCATA' } elseif ($p.Encrypted) { $what += ', BitLocker' }
-            $fs = if ($p.FS) { $p.FS } elseif ($p.Role -eq 'MSR') { '' } else { L 'UNREADABLE' 'ILLEGGIBILE' }
+            $fs = if ($p.FS) { $p.FS } elseif ($p.Role -eq 'MSR' -or $p.Role -eq 'Linux') { '' } else { L 'UNREADABLE' 'ILLEGGIBILE' }
             $b = New-Object Windows.Forms.Label
             $b.Text = ("{0}   {1}   {2}`n{3}`n{4}" -f $p.Part, $p.Letter, $fs, (Size $p.Size), $what).Trim()
             $b.Width = 142 + [int]($room * [Math]::Min(1.0, [double]$p.Size / [Math]::Max(1.0, [double]$d.Size)) * 0.6); $b.Height = 66
-            $b.BackColor = $(if ($win) { $Ui.Win } elseif (-not $p.FS -and $p.Role -ne 'MSR') { $Ui.Bad } elseif ($p.Role -eq 'ESP') { $Ui.Esp } elseif ($p.Role -eq 'MSR') { $Ui.Msr } elseif ($p.Role -eq 'Recovery') { $Ui.Rec } else { $Ui.Data })
+            $b.BackColor = $(if ($win) { $Ui.Win } elseif ($p.Role -eq 'Linux') { $Ui.Data } elseif (-not $p.FS -and $p.Role -ne 'MSR') { $Ui.Bad } elseif ($p.Role -eq 'ESP') { $Ui.Esp } elseif ($p.Role -eq 'MSR') { $Ui.Msr } elseif ($p.Role -eq 'Recovery') { $Ui.Rec } else { $Ui.Data })
             $b.ForeColor = $Ui.Text; $b.Font = Font 9; $b.Padding = New-Object Windows.Forms.Padding -ArgumentList 6, 4, 4, 4; $b.UseMnemonic = $false
             $b.Margin = New-Object Windows.Forms.Padding -ArgumentList 4, 2, 2, 6
             $row.Controls.Add($b)
