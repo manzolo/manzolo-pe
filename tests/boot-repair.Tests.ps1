@@ -147,6 +147,25 @@ foreach ($lang in 'en', 'it') {
     Check "$lang DISM names the source" (($p.Before -join ' ') -like '*E:\sources\install.esd *')
     Check "$lang DISM after sfc" ([array]::IndexOf((Plans (New-Uefi)), 'dism') -eq [array]::IndexOf((Plans (New-Uefi)), 'sfc') + 1)
 
+    # The treasure hunt: what the user saw changes the order, never hides a fault that was found.
+    Check "$lang six symptoms" ((Get-Symptoms).Count -eq 6 -and -not ((Get-Symptoms) | Where-Object { $_.Text.Length -lt 20 }))
+    $c = New-Uefi; $f = @(Get-Findings $c); $pl = @(Get-PlanIds $f $c)
+    foreach ($sy in (Get-Symptoms)) {
+        $r = Get-Route $sy.Id $f $pl $c
+        Check "$lang route $($sy.Id): same repairs" ((@($r.PlanIds) | Sort-Object) -join ',' -eq (($pl | Sort-Object) -join ','))
+        Check "$lang route $($sy.Id): advice" ($r.Advice.Length -gt 60)
+    }
+    Check "$lang blue screen: system files first" ((Get-Route 'blue' $f $pl $c).PlanIds[0] -eq 'sfc')
+    Check "$lang wheel: filesystem first" ((Get-Route 'wheel' $f $pl $c).PlanIds[0] -eq 'chkdsk')
+    Check "$lang message, healthy: engine order" ((Get-Route 'message' $f $pl $c).PlanIds -join ',' -eq ($pl -join ','))
+    $c = New-Uefi; $c.Win.Pending = $true; $f = @(Get-Findings $c); $pl = @(Get-PlanIds $f $c)
+    Check "$lang loop with a pending update: undo it first" ((Get-Route 'loop' $f $pl $c).PlanIds[0] -eq 'revert-pending')
+    $c = New-Uefi; $c.Sys.Bcd = $false; $c.Sys.BcdReadable = $false; $c.Sys.OsDevices = @(); $f = @(Get-Findings $c); $pl = @(Get-PlanIds $f $c)
+    foreach ($sy in (Get-Symptoms)) { Check "$lang BCD missing stays first for $($sy.Id)" ((Get-Route $sy.Id $f $pl $c).PlanIds[0] -eq 'uefi-rebuild') }
+    Check "$lang BCD missing, blue: the other boot repair, then the system files" (((Get-Route 'blue' $f $pl $c).PlanIds[0..2] -join ',') -eq 'uefi-rebuild,esp-format,sfc')
+    $c = New-Bios; $c.Sys = $null; $c.SysCount = 0; $f = @(Get-Findings $c); $pl = @(Get-PlanIds $f $c)
+    Check "$lang no active stays first for wheel" ((Get-Route 'wheel' $f $pl $c).PlanIds[0] -eq 'bios-rebuild')
+
     # A disk with no partition table: nothing is proposed.
     $c = New-Uefi; $c.Disk.Style = 'RAW'
     Check "$lang no table" ((Ids $c) -join ',' -eq 'DISK_NO_TABLE' -and (Plans $c).Count -eq 0)
@@ -180,6 +199,20 @@ Check 'wrap: empty line' ((@(Wrap '' 60)).Count -eq 1)
 $it = $false; $en = (Get-Findings (New-Bios | ForEach-Object { $_.Sys = $null; $_ }))[0].Text
 $it = $true; $ita = (Get-Findings (New-Bios | ForEach-Object { $_.Sys = $null; $_ }))[0].Text
 Check 'two languages' ($en -like 'No partition*' -and $ita -like 'Nessuna partizione*')
+
+# The two scripts: no syntax errors, saved with the BOM, and the window uses only what the engine has.
+$dir = Join-Path (Split-Path $PSScriptRoot -Parent) 'scripts'
+foreach ($f in 'boot-repair.ps1', 'boot-repair-gui.ps1') {
+    $err = $null; $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $dir $f), [ref]$null, [ref]$err)
+    Check "$f parses" (-not $err)
+    $b = [IO.File]::ReadAllBytes((Join-Path $dir $f))
+    Check "$f has the BOM" ($b[0] -eq 0xEF -and $b[1] -eq 0xBB -and $b[2] -eq 0xBF)
+    $names = @($ast.FindAll({ $args[0] -is [Management.Automation.Language.FunctionDefinitionAst] }, $true) | ForEach-Object Name)
+    if ($f -notlike '*gui*') { $engine = $names; continue }
+    foreach ($fn in 'Get-Firmware', 'Read-Pc', 'Get-SysParts', 'New-Context', 'Get-Findings', 'Get-PlanIds', 'Get-Plan', 'Get-Symptoms', 'Get-Route', 'Show-Disks', 'Show-Steps', 'Size', 'L') {
+        Check "the window calls $fn, which the engine has" ($engine -contains $fn)
+    }
+}
 
 Write-Host "$($script:checks - $script:failed) of $($script:checks) checks passed"
 if ($script:failed) { exit 1 }

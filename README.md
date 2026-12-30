@@ -139,18 +139,26 @@ A locked BitLocker drive shows up without a size: unlock it first.
 
 ## Windows does not start: diagnosis and guided repair
 
-For a Windows 10 or 11 that no longer starts: on the desktop, or `Win+B`. It reads, explains, and
-only then, if you ask, repairs, one command at a time.
+For a Windows 10 or 11 that no longer starts: on the desktop, or `Win+B`. A window with buttons
+that works like a treasure hunt: you say what you see, it reads the disks and says where to look,
+and only then, if you ask, it repairs, one command at a time.
 
-![The diagnosis: the partitions, what is wrong, what can be done](docs/boot-repair-diagnosis.png)
+![What do you see when the PC starts? One button per symptom](docs/boot-repair-symptoms.png)
 
-1. **It says what each partition is**: EFI system, MSR, recovery, Windows (10 or 11, with its
-   build), with BitLocker if it is on; and whether the disk starts in UEFI mode (GPT) or BIOS (MBR).
-2. **It checks what the boot needs** and lists what is wrong in plain words: no EFI system
+1. **It asks what you see** when the PC is switched on: a message on a black screen, the automatic
+   repair that never ends, a blue screen, the wheel that turns for ever, the BitLocker key. The
+   answer decides which repairs come first; what it finds on the disks counts more than the answer.
+2. **It draws the disks as a map**: EFI system, MSR, recovery, Windows (10 or 11), with BitLocker
+   if it is on; a partition that cannot be read is red. And whether each disk starts in UEFI mode
+   (GPT) or BIOS (MBR).
+3. **It checks what the boot needs** and lists what is wrong in plain words: no EFI system
    partition, or one that cannot be read; boot manager or boot configuration (BCD) missing, damaged,
    or pointing to another partition; no active partition on a BIOS disk; `winload` missing; a
    filesystem to check; an update left half done; the stick started in the wrong mode for that disk.
-3. **It proposes the repairs**, the one to start from first, each with its risk:
+
+![The diagnosis: the map of the disks, what is wrong, what can be done](docs/boot-repair-diagnosis.png)
+
+4. **It proposes the repairs**, the one to start from first, each with its risk in colour:
 
    | Repair | When | Commands |
    |---|---|---|
@@ -162,32 +170,37 @@ only then, if you ask, repairs, one command at a time.
    | Undo the update left half done | Windows loops on an update | `dism /image /cleanup-image /revertpendingactions` |
    | Check and repair the filesystem | the volume is marked dirty | `chkdsk`, then `chkdsk /f` |
 
-4. **Each repair is shown before it is run**: what to check first, then every command with what it
-   does in plain words, the ones that change the disk in red. You can have them written to a text
-   file and run them by hand, or run them from there.
+5. **A repair is a page of steps**: what to check first, to tick one by one (the commands stay off
+   until then); then every command with what it does in plain words. A command that only reads has
+   a button; one that changes the disk is red and wants the whole word typed.
 
-![A repair: the checks to do first, and each command explained](docs/boot-repair-plan.png)
+![A repair: the checks to tick, each command explained, the red ones want the whole word](docs/boot-repair-plan.png)
 
-![Running it: a command that changes the disk wants the whole word](docs/boot-repair-run.png)
+![Running it: the output of each command, and what to do at the end](docs/boot-repair-run.png)
 
 *Shown in English; an Italian build (`-Lang it-it`) speaks Italian.*
+
+With the keyboard only: the number on a button, `Space` to tick and to run, `Esc` goes back, `F5`
+reads the disks again, `F2` writes everything said so far to a text file on the Windows drive.
+`boot-repair /text` in a prompt gives the same diagnosis and the same repairs as questions and
+answers, and it opens by itself if the window cannot.
 
 The rules it follows:
 
 - **looking changes nothing**: the diagnosis only reads (the partitions a PC starts from get a
   drive letter for the session, which is not written to the disk);
-- **every command is asked for**: `Y` for the ones that read or copy, the whole word `YES` for the
-  ones that change the disk; Enter stops there, and a command that fails stops the rest;
+- **every command is asked for**, in its turn: a button for the ones that read or copy, the whole
+  word `YES` for the ones that change the disk; a command that fails stops the rest;
 - **what is about to be replaced is copied first** to `ManzoloPE-boot-backup-<date>` on the
   Windows drive, and the old BCD is renamed, not deleted;
 - **no guessing**: with more than one Windows or more than one EFI system partition, you choose;
 - **`sfc` and DISM work on the Windows that is off** (`/offwindir`, `/image`). DISM repairs from
   Windows installation files of the same version when it finds them on another drive
   (`\sources\install.wim` or `.esd`: a Windows stick, a mounted ISO), and says so when it does not;
-- after a repair the diagnosis runs again: it must come out clean.
+- after a repair, back to the diagnosis: the disks are read again and it must come out clean.
 
 Repairing the boot is dangerous: a wrong partition number destroys data. **Save the data first**
-(above), and read each command before saying yes.
+(above), and read each command before running it.
 
 ## The tools
 
@@ -247,6 +260,7 @@ Each tool keeps its own licence: read it before using it at work.
 | Boot repair, Windows 11 on a UEFI disk (QEMU): BCD deleted; EFI partition zeroed; EFI partition deleted | each time Windows did not start before and reached the desktop after, also with a firmware that remembered nothing |
 | Boot repair, Windows 10 on a BIOS disk (QEMU): no active partition, no boot files | "No bootable device" before, Windows starts after. The stick was started in UEFI mode: started in BIOS mode, not tried |
 | `sfc` and DISM `/ScanHealth` on a Windows 11 that is off | both run and end clean, Windows starts afterwards; `/RestoreHealth` and the undo of a pending update were not run (nothing to repair) |
+| Boot repair, the window with buttons (QEMU, Windows 11 on UEFI): BCD deleted; EFI partition zeroed; a DISM `/ScanHealth` | repaired with keyboard only, Windows reached the desktop after each; the progress of DISM shown while the window stays alive. The other faults were repaired with the text version, which runs the same commands |
 | Boot repair, diagnosis and plans | `tests\boot-repair.Tests.ps1`: made-up disks, a healthy one and one per fault (runs in the Action) |
 | Real hardware, Secure Boot, BitLocker | not tested yet |
 

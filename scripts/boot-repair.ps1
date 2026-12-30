@@ -6,6 +6,8 @@
      Nothing is written until you ask for it; each command is shown, explained and confirmed, one by one.
   The diagnosis (Get-Findings) and the plans (Get-Plan) are pure functions of what was read:
   tests\boot-repair.Tests.ps1 feeds them made-up disks. MANZOLO_PE_TEST=1 loads the functions only.
+  This is the text version (boot-repair /text) and the engine of the window: boot-repair-gui.ps1 loads
+  everything up to the conversation with MANZOLO_PE_LIB=1. What to look at first comes from the symptom (Get-Route).
   -Report FILE also writes what was shown to FILE.
   Exit: 0 closed by the user, 2 nothing to work on.
   Saved as UTF-8 with BOM: Windows PowerShell 5.1 reads a file without BOM as ANSI.
@@ -254,6 +256,52 @@ function Get-Plan($id, $c, $stamp) {
     [pscustomobject]$p
 }
 
+# ---------------------------------------------------------------- the treasure hunt (pure): from what the user sees to where to look
+function Get-Symptoms {
+    @(
+        [pscustomobject]@{ Id = 'message'; Text = (L 'A black screen with a message: "No boot device", "BOOTMGR is missing", "Boot configuration data", an error 0xc00000...' 'Uno schermo nero con una scritta: «No boot device», «BOOTMGR is missing», «Boot configuration data», un errore 0xc00000...') }
+        [pscustomobject]@{ Id = 'loop'; Text = (L 'It says "Preparing automatic repair", tries, and comes back to the same point' 'Dice «Preparazione ripristino automatico», ci prova, e torna sempre lì') }
+        [pscustomobject]@{ Id = 'blue'; Text = (L 'A blue screen with an error, then it restarts' 'Uno schermo blu con un errore, poi si riavvia') }
+        [pscustomobject]@{ Id = 'wheel'; Text = (L 'The Windows logo with the circle that turns for ever, or a black screen after the logo' 'Il logo di Windows con il cerchio che gira all''infinito, o schermo nero dopo il logo') }
+        [pscustomobject]@{ Id = 'bitlocker'; Text = (L 'It asks for the BitLocker recovery key' 'Chiede la chiave di ripristino di BitLocker') }
+        [pscustomobject]@{ Id = 'unknown'; Text = (L 'Something else, or I do not know: check everything' 'Altro, o non lo so: controlla tutto') }
+    )
+}
+# The same repairs, in the order that fits what the user saw, and a few words on where the cause usually is.
+function Get-Route($symptom, $findings, $planIds, $c) {
+    $boot = @('esp-create', 'esp-format', 'uefi-rebuild', 'bios-rebuild')
+    $bootBad = [bool]($findings | Where-Object { $_.Level -eq 'bad' -and $_.Id -match '^(ESP_|BCD_|NO_ACTIVE|BIOS_NO_BOOTMGR)' })
+    $first = @(); $advice = ''
+    switch ($symptom) {
+        'message' {
+            $advice = if ($bootBad) { L 'That message comes from before Windows: the PC did not find what to start. The diagnosis agrees: the problem is in the boot files, marked in red.' 'Quella scritta viene da prima di Windows: il PC non ha trovato da cosa partire. La diagnosi è d''accordo: il guasto è nei file di avvio, segnato in rosso.' }
+                      else { L 'That message comes from before Windows, but the boot files look in place. Look first in the firmware (BIOS setup): is this disk seen, and is it first in the boot order? If it is, writing the boot files again is the next thing to try.' 'Quella scritta viene da prima di Windows, ma i file di avvio sembrano al loro posto. Guarda prima nel firmware (setup del BIOS): il disco si vede, ed è il primo nell''ordine di avvio? Se sì, riscrivere i file di avvio è la prossima cosa da provare.' }
+        }
+        'loop' {
+            $first = @('revert-pending', 'chkdsk', 'sfc', 'dism')
+            $advice = L 'The boot manager works: it is Windows that starts and falls. The usual causes: an update left half done, a filesystem with errors, damaged system files. Start from the first repair proposed.' 'Il boot manager funziona: è Windows che parte e cade. Le cause solite: un aggiornamento rimasto a metà, un filesystem con errori, file di sistema rovinati. Comincia dalla prima riparazione proposta.'
+        }
+        'blue' {
+            $first = @('revert-pending', 'sfc', 'dism', 'chkdsk')
+            $advice = L 'A blue screen means Windows started and then stopped: the boot files are not the cause. Read the error first (Windows diagnosis > BlueScreenView): if it names a driver, that is the culprit. Then the repairs below, in order.' 'Uno schermo blu vuol dire che Windows è partito e poi si è fermato: i file di avvio non c''entrano. Leggi prima l''errore (Diagnosi di Windows > BlueScreenView): se nomina un driver, il colpevole è quello. Poi le riparazioni qui sotto, in ordine.'
+        }
+        'wheel' {
+            $first = @('chkdsk', 'revert-pending', 'sfc', 'dism')
+            $advice = L 'Windows starts and never arrives. Often it is the disk: look at its health first (Disks > SMART). If the disk is failing, save the data and stop: repairs make it worse. If it is healthy, the repairs below, in order.' 'Windows parte e non arriva mai. Spesso è il disco: guarda prima la sua salute (Dischi > SMART). Se il disco sta cedendo, salva i dati e fermati: le riparazioni peggiorano. Se è sano, le riparazioni qui sotto, in ordine.'
+        }
+        'bitlocker' {
+            $advice = L 'Nothing is broken: the disk is encrypted and wants its key, 48 digits. It is in the Microsoft account of whoever set up the PC (account.microsoft.com/devices/recoverykey), or printed, or on a stick. It asks for it after a firmware update or a change to the boot files: for this reason, on an encrypted disk, do not write the boot files again without the key in hand.' 'Non c''è niente di rotto: il disco è cifrato e vuole la sua chiave, 48 cifre. Sta nell''account Microsoft di chi ha configurato il PC (account.microsoft.com/devices/recoverykey), o stampata, o su una chiavetta. La chiede dopo un aggiornamento del firmware o una modifica ai file di avvio: per questo, su un disco cifrato, non riscrivere i file di avvio senza la chiave in mano.'
+        }
+        default { $advice = L 'Everything was checked. What is in red is where to start from; with nothing in red, the repairs are in the order in which they are usually worth trying.' 'Ho controllato tutto. Quello che è in rosso è da dove cominciare; senza niente in rosso, le riparazioni sono nell''ordine in cui di solito conviene provarle.' }
+    }
+    # A fault that was found comes before a guess: what the diagnosis put first stays first.
+    $ids = New-Object Collections.ArrayList
+    if ($bootBad -or -not $first) { foreach ($x in $planIds) { if ($boot -contains $x -and $bootBad) { [void]$ids.Add($x) } } }
+    foreach ($x in $first) { if ($planIds -contains $x -and $ids -notcontains $x) { [void]$ids.Add($x) } }
+    foreach ($x in $planIds) { if ($ids -notcontains $x) { [void]$ids.Add($x) } }
+    [pscustomobject]@{ Advice = $advice; PlanIds = @($ids) }
+}
+
 if ($env:MANZOLO_PE_TEST) { return }
 
 # ---------------------------------------------------------------- reading the PC (changes nothing on the disks)
@@ -450,11 +498,43 @@ function Invoke-Plan($plan) {
     $true
 }
 
+# Everything that is read, in one go. It changes nothing on the disks (letters for the session only).
+function Get-Firmware { $fw = 'BIOS'; try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control').PEFirmwareType -eq 2) { $fw = 'UEFI' } } catch { }; $fw }
+function Read-Pc {
+    $disks = @(Get-Disk | Sort-Object Number); $parts = @(); $wins = @()
+    if ($disks) {
+        $parts = @(Get-Parts)
+        if (Mount-SystemParts $parts) { $parts = @(Get-Parts) }
+        $wins = @(Get-Windows $parts)
+    }
+    [pscustomobject]@{ Disks = $disks; Parts = $parts; Wins = $wins }
+}
+# The partitions the disk of this Windows can start from: the EFI system ones (GPT) or the active ones (MBR).
+function Get-SysParts($pc, $win) {
+    $style = "$(($pc.Disks | Where-Object { $_.Number -eq $win.Disk }).PartitionStyle)"
+    @($pc.Parts | Where-Object { $_.Disk -eq $win.Disk -and $(if ($style -eq 'GPT') { $_.Role -eq 'ESP' } else { $_.Active }) })
+}
+function New-Context($pc, $win, $sysPart, $fw) {
+    $disk = $pc.Disks | Where-Object { $_.Number -eq $win.Disk }
+    $style = "$($disk.PartitionStyle)"
+    [pscustomobject]@{
+        Firmware = $fw; Win = $win; SysCount = @(Get-SysParts $pc $win).Count; NewLetter = (Get-FreeLetter)
+        Disk = [pscustomobject]@{ Number = $disk.Number; Style = $style; LargestFree = [long]$disk.LargestFreeExtent }
+        Sys = $(if ($sysPart) { Get-SysState $sysPart $style } else { $null })
+        HasMsr = [bool]($pc.Parts | Where-Object { $_.Disk -eq $win.Disk -and $_.Role -eq 'MSR' })
+        Bootsect = Test-Path "$env:SystemRoot\System32\bootsect.exe"
+        Source = (Get-InstallSource $win.Letter)
+    }
+}
+
+# boot-repair-gui.ps1 loads everything above and has its own window instead of what follows.
+if ($env:MANZOLO_PE_LIB) { return }
+
 # ---------------------------------------------------------------- the conversation
 $Host.UI.RawUI.WindowTitle = 'Manzolo PE'
 # The diagnosis and the repairs are longer than the window: keep them, to scroll back.
 try { $b = $Host.UI.RawUI.BufferSize; $b.Height = 3000; $Host.UI.RawUI.BufferSize = $b } catch { }
-$fw = 'BIOS'; try { if ((Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control').PEFirmwareType -eq 2) { $fw = 'UEFI' } } catch { }
+$fw = Get-Firmware
 $stamp = Get-Date -Format 'yyyyMMdd-HHmm'
 while ($true) {
     Clear-Host
@@ -463,11 +543,8 @@ while ($true) {
     Say (L 'Repairing the boot is dangerous: a wrong command can make things worse. Save the data first (Win+S).' 'Riparare l''avvio è pericoloso: un comando sbagliato può peggiorare le cose. Prima salva i dati (Win+S).') Yellow
     Say ''
     Write-Host (L 'Reading the disks...' 'Leggo i dischi...') -ForegroundColor DarkGray
-    $disks = @(Get-Disk | Sort-Object Number)
+    $pc = Read-Pc; $disks = $pc.Disks; $parts = $pc.Parts; $wins = $pc.Wins
     if (-not $disks) { Stop-Here (L 'No disks found: the disk controller may need a driver, or the disk is dead.' 'Nessun disco visto: il controller potrebbe volere un driver, o il disco è morto.') 2 }
-    $parts = @(Get-Parts)
-    if (Mount-SystemParts $parts) { $parts = @(Get-Parts) }
-    $wins = @(Get-Windows $parts)
     Say ((L 'This stick was started in {0} mode.' 'Questa chiavetta è partita in modalità {0}.') -f $fw)
     Say ''
     Show-Disks $disks $parts $wins
@@ -481,9 +558,7 @@ while ($true) {
         if (-not $l) { Save-Report; exit 0 }
         $win = $wins | Where-Object { $_.Letter -eq "${l}:" }
     }
-    $disk = $disks | Where-Object { $_.Number -eq $win.Disk }
-    $style = "$($disk.PartitionStyle)"
-    $sysParts = @($parts | Where-Object { $_.Disk -eq $win.Disk -and $(if ($style -eq 'GPT') { $_.Role -eq 'ESP' } else { $_.Active }) })
+    $sysParts = @(Get-SysParts $pc $win)
     $sysPart = $null
     if ($sysParts.Count -eq 1) { $sysPart = $sysParts[0] }
     elseif ($sysParts.Count -gt 1) {
@@ -491,14 +566,7 @@ while ($true) {
         if (-not $n) { Save-Report; exit 0 }
         $sysPart = $sysParts | Where-Object { "$($_.Part)" -eq $n }
     }
-    $c = [pscustomobject]@{
-        Firmware = $fw; Win = $win; SysCount = $sysParts.Count; NewLetter = (Get-FreeLetter)
-        Disk = [pscustomobject]@{ Number = $disk.Number; Style = $style; LargestFree = [long]$disk.LargestFreeExtent }
-        Sys = $(if ($sysPart) { Get-SysState $sysPart $style } else { $null })
-        HasMsr = [bool]($parts | Where-Object { $_.Disk -eq $win.Disk -and $_.Role -eq 'MSR' })
-        Bootsect = Test-Path "$env:SystemRoot\System32\bootsect.exe"
-        Source = (Get-InstallSource $win.Letter)
-    }
+    $c = New-Context $pc $win $sysPart $fw
     $findings = @(Get-Findings $c)
     Say ((L 'DIAGNOSIS of {0} on {1} (disk {2}, partition {3})' 'DIAGNOSI di {0} su {1} (disco {2}, partizione {3})') -f $win.Name, $win.Letter, $win.Disk, $win.Part) Cyan
     $bad = @($findings | Where-Object { $_.Level -eq 'bad' })
