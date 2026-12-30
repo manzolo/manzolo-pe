@@ -296,8 +296,9 @@ repository ([LICENSE](LICENSE)); the shell and its icon set are MIT in
   licence terms, which you accept when you install the ADK: read them. Windows PE is licensed for
   **installing and recovering Windows**, not as a general-purpose system. No Microsoft file and no
   ISO is distributed here. Microsoft and Windows are trademarks of the Microsoft group of companies;
-  this project is not affiliated with or endorsed by Microsoft. Screenshots of Microsoft products:
-  used with permission from Microsoft.
+  this project is not affiliated with or endorsed by Microsoft. The screenshots here show our own
+  programs (the shell, the repair window) without the frame Windows draws around a window; in one of
+  them the output box holds text printed by a Windows command (`bcdedit`).
 - **The tools.** Each one is downloaded from its own site on your machine and keeps its own licence
   (GPL, LGPL, MIT, or free-to-use proprietary terms for Sysinternals and NirSoft): nothing is
   redistributed here, and the ISO you build is for you, not for publishing. The details, with sources,

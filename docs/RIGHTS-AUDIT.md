@@ -8,6 +8,10 @@
 > the wallpaper is a family photo of the author, taken by a member of his family and used with the
 > family's agreement (stated by the author, 2026-12-30); the screenshots show our own shell, with the icons of
 > open-source programs.
+> A second review (Codex, 2026-12-30) asked not to rely on Microsoft's blanket screenshot permission
+> for cropped console windows: those three pictures were replaced by pictures of our own repair
+> window, cut without the window frame, and the README no longer claims that permission. CPU-Z is
+> no longer downloaded by the build.
 >
 > **2026-12-30**: a second review found that CPUID's [terms of service](https://www.cpuid.com/terms-of-service.html)
 > do not allow automated queries to its site: **CPU-Z was removed from `tools.json`** (its row below is kept as history).
