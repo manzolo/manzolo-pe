@@ -6,6 +6,9 @@ rem WinPE can leave a large NTFS partition (the Windows of this PC, often) witho
 if exist X:\ManzoloPE\Scripts\mount-data.ps1 powershell -NoProfile -ExecutionPolicy Bypass -File X:\ManzoloPE\Scripts\mount-data.ps1 -Quiet
 rem Command line tools (smartctl, wimlib, Sysinternals): their folders go in the PATH, so they answer from any prompt.
 if exist X:\ManzoloPE\cli-path.txt for /f "usebackq delims=" %%p in ("X:\ManzoloPE\cli-path.txt") do call :addpath "%%p"
+rem WinPE has neither OpenGL nor Direct2D. GTK programs (Manzolo Commander, Manzolo Notepad) need the first to start:
+rem Mesa's opengl32.dll is in the PATH above. And they draw text through the second unless told to use FreeType.
+set PANGOCAIRO_BACKEND=fc
 set VER=
 if exist X:\ManzoloPE\version.txt set /p VER=<X:\ManzoloPE\version.txt
 title Manzolo PE %VER%

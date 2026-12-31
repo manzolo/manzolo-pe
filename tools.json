@@ -33,6 +33,12 @@
       "entries": [ { "name": "7-Zip", "category": "files", "exe": "7zFM.exe" } ] },
     { "id": "notepad3", "github": "rizonesoft/Notepad3", "asset": "*_x64_Portable.zip", "kind": "zip", "into": "wim",
       "entries": [ { "name": "Notepad3 (editor)", "category": "files", "exe": "Notepad3.exe" } ] },
+    { "id": "mesa", "github": "pal1000/mesa-dist-win", "asset": "mesa3d-*-release-msvc.7z", "kind": "7z",
+      "keep": [ "x64\\opengl32.dll", "x64\\libgallium_wgl.dll" ], "path": "x64", "entries": [] },
+    { "id": "manzolo-commander", "github": "manzolo/manzolo-commander", "asset": "*-windows-x64.zip", "kind": "zip",
+      "entries": [ { "name": "Manzolo Commander (two panels)", "name_it": "Manzolo Commander (due pannelli)", "category": "files", "exe": "manzolo-commander.exe" } ] },
+    { "id": "manzolo-notepad", "github": "manzolo/manzolo-notepad", "asset": "*-windows-x64.zip", "kind": "zip",
+      "entries": [ { "name": "Manzolo Notepad (editor)", "category": "files", "exe": "manzolo-notepad.exe" } ] },
     { "id": "sysinternals", "url": "https://download.sysinternals.com/files/SysinternalsSuite.zip", "kind": "zip",
       "entries": [
         { "name": "Autoruns (also of an offline Windows)", "name_it": "Autoruns (anche di un Windows spento)", "category": "repair", "exe": "Autoruns64.exe" },

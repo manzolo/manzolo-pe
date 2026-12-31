@@ -224,6 +224,14 @@ if (-not $Base) {
             $dir = if ($pkg.id -eq 'explorerpp') { "$dst\Tools\Explorer++" } else { "$where\$($pkg.id)" }
             try {
                 Expand-Package $pkg (Get-Download $pkg) $dir
+                $root = if ($dir.StartsWith("$Pe\mount")) { 'X:' + $dir.Substring("$Pe\mount".Length) } else { '?:' + $dir.Substring("$Pe\media".Length) }
+                if ($pkg.keep) {   # a package of which only some files are wanted (Mesa: two DLLs out of 300 MB)
+                    Get-ChildItem $dir -Recurse -File | Where-Object { $r = $_.FullName.Substring($dir.Length + 1); -not ($pkg.keep | Where-Object { $r -like $_ }) } | Remove-Item -Force
+                    if (-not (Get-ChildItem $dir -Recurse -File)) { throw "none of $($pkg.keep -join ', ') is in the package" }
+                    Get-ChildItem $dir -Recurse -Directory | Sort-Object { $_.FullName.Length } -Descending | Where-Object { -not (Get-ChildItem $_.FullName -Force) } | Remove-Item -Force
+                }
+                # A folder of libraries that other programs look for (Mesa's opengl32.dll): in the PATH, as the command line tools.
+                if ($pkg.path) { if (-not (Test-Path "$dir\$($pkg.path)")) { throw "no folder $($pkg.path) in the package" }; $cli += "$root\$($pkg.path)" }
                 foreach ($e in $pkg.entries) {
                     # More than one build in the package: the 64-bit Intel one (WinPE amd64 runs nothing else).
                     $exe = Get-ChildItem $dir -Recurse -Filter $e.exe | Sort-Object {
@@ -237,7 +245,6 @@ if (-not $Base) {
                         Set-Content (Join-Path $exe.DirectoryName 'prompt.cmd') "@echo off`r`ncd /d `"%~dp0`"`r`n$first`r`ncmd /k" -Encoding Ascii
                         $rel = $rel.Substring(0, $rel.Length - $exe.Name.Length) + 'prompt.cmd'
                     }
-                    $root = if ($dir.StartsWith("$Pe\mount")) { 'X:' + $dir.Substring("$Pe\mount".Length) } else { '?:' + $dir.Substring("$Pe\media".Length) }
                     Add-Item $e ($root + $rel)
                     # Command line tools answer from any prompt: startnet.cmd puts these folders in the PATH (?: = whatever drive the stick is).
                     if ($e.prompt) { $cli += ($root + $rel.Substring(0, $rel.LastIndexOf('\'))) }

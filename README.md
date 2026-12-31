@@ -224,7 +224,7 @@ the commands written once: to add a card, add it there.
 
 | Category | What you get |
 |---|---|
-| Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3) |
+| Files | [Explorer++](https://explorerplusplus.com), [Manzolo Commander](https://github.com/manzolo/manzolo-commander) (two panels), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3), [Manzolo Notepad](https://github.com/manzolo/manzolo-notepad) |
 | System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others |
 | Disks | SMART health with [smartmontools](https://www.smartmontools.org) (`smartctl`), DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
 | Windows diagnosis | **Save the data before repairing** (above), **First aid guide** (above), "Where is Windows?" (drive letters differ in WinPE; a large NTFS partition left without a letter gets one, at start and here), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), **Windows does not start** (below: diagnosis and guided repair of the boot), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
@@ -233,10 +233,17 @@ the commands written once: to add a card, add it there.
 
 The command line tools (`smartctl`, wimlib, Sysinternals) are in the `PATH`: they answer from any prompt, not only from the one of their menu entry.
 
+**GTK programs in WinPE.** WinPE has neither OpenGL nor Direct2D, and a GTK 3 program asks for both: without
+`opengl32.dll` it does not start at all (`0xC0000135`), and without `d2d1.dll` it dies at the first text it draws
+(cairo calls `D2D1CreateFactory` through a null pointer). So the build downloads [Mesa](https://github.com/pal1000/mesa-dist-win)
+(MIT), keeps its software `opengl32.dll` and `libgallium_wgl.dll` in a folder of the `PATH`, and `startnet.cmd`
+sets `PANGOCAIRO_BACKEND=fc`, which makes Pango draw text with FreeType. That is all Manzolo Commander and Manzolo
+Notepad need; another GTK 3 program should start the same way.
+
 All of them were started inside the built image (QEMU): the ones that did not start cleanly are not in the
 list (System Informer: side-by-side error; Notepad++: an icon error at every start, replaced by Notepad3). To add one, add a package to `tools.json`: a `url` or
 a `github` repository with an `asset` pattern, the `kind` (`zip`, `msi`, `exe`, or `7z` for an installer that is an archive underneath) and its Start menu
-`entries`. Left out on purpose: HWiNFO (its licence does not allow bundling without permission) and CPU-Z
+`entries`. A package of libraries has no entries: `keep` lists the files wanted, `path` the folder to put in the `PATH`. Left out on purpose: HWiNFO (its licence does not allow bundling without permission) and CPU-Z
 (CPUID's terms of service do not allow automated downloads from its site; put it in `ManzoloPE\Tools` on the stick yourself).
 Each tool keeps its own licence: read it before using it at work.
 
