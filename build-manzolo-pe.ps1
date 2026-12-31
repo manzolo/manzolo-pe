@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Manzolo PE: builds a WinPE ISO from scratch with Microsoft's ADK, with a start-up menu.
 
@@ -71,7 +71,9 @@ $AdkUrl   = 'https://go.microsoft.com/fwlink/?linkid=2289980'   # adksetup.exe, 
 $WinPEUrl = 'https://go.microsoft.com/fwlink/?linkid=2289981'   # adkwinpesetup.exe, same version
 $Kit = 'C:\Program Files (x86)\Windows Kits\10\Assessment and Deployment Kit'
 $Dl  = "$Work\download"; $Pe = "$Work\WinPE_amd64"
-$Name = if ($Base) { 'ManzoloPE-base' } else { 'ManzoloPE' }
+# The version goes in the file name (ManzoloPE-1.1.0.iso) and in the image (X:\ManzoloPE\version.txt): one always knows which build a stick holds.
+$Version = if (Test-Path "$PSScriptRoot\VERSION") { (Get-Content "$PSScriptRoot\VERSION" -TotalCount 1).Trim() } else { 'dev' }
+$Name = $(if ($Base) { 'ManzoloPE-base' } else { 'ManzoloPE' }) + "-$Version"
 $Iso = "$Work\$Name.iso"
 
 New-Item -ItemType Directory -Force $Dl | Out-Null
@@ -190,6 +192,7 @@ if (-not $Base) {
         Copy-Item "$PSScriptRoot\menu\menu.ps1", "$PSScriptRoot\menu\menu.cmd" $dst
         Copy-Item "$PSScriptRoot\scripts\*.cmd", "$PSScriptRoot\scripts\*.ps1", "$PSScriptRoot\scripts\*.txt" "$dst\Scripts"
         Set-Content "$dst\lang.txt" $Lang -Encoding Ascii
+        Set-Content "$dst\version.txt" $Version -Encoding Ascii
         Copy-Item "$PSScriptRoot\menu\menu.cmd", "$PSScriptRoot\menu\shell.cmd" "$Pe\mount\Windows\System32"
         Copy-Item "$PSScriptRoot\menu\startnet.cmd" "$Pe\mount\Windows\System32\startnet.cmd" -Force
 
@@ -214,7 +217,7 @@ if (-not $Base) {
             if ($e.icon) { $o.icon = $e.icon }
             [void]$items.Add($o)
         }
-        $media = "$Pe\media\ManzoloPE\Programs"; $inWim = "$dst\Programs"; $got = 0; $missed = @()
+        $media = "$Pe\media\ManzoloPE\Programs"; $inWim = "$dst\Programs"; $got = 0; $missed = @(); $cli = @()
         foreach ($pkg in $cat.packages) {
             $where = if ($pkg.into -eq 'wim' -or $ToolsIn -eq 'wim') { $inWim } else { $media }
             # Explorer++ keeps its old place: the fallback menu looks for it there.
@@ -225,7 +228,7 @@ if (-not $Base) {
                     # More than one build in the package: the 64-bit Intel one (WinPE amd64 runs nothing else).
                     $exe = Get-ChildItem $dir -Recurse -Filter $e.exe | Sort-Object {
                         $r = $_.FullName.Substring($dir.Length)
-                        if ($r -match '(x|amd)64') { 0 } elseif ($r -match 'arm|x86|i386|win32') { 2 } else { 1 }
+                        if ($r -match '(x|amd)64') { 0 } elseif ($r -match 'arm|x86|i386|win32|bin32') { 2 } else { 1 }
                     } | Select-Object -First 1
                     if (-not $exe) { throw "$($e.exe) is not in the package" }
                     $rel = $exe.FullName.Substring($dir.Length)
@@ -236,6 +239,8 @@ if (-not $Base) {
                     }
                     $root = if ($dir.StartsWith("$Pe\mount")) { 'X:' + $dir.Substring("$Pe\mount".Length) } else { '?:' + $dir.Substring("$Pe\media".Length) }
                     Add-Item $e ($root + $rel)
+                    # Command line tools answer from any prompt: startnet.cmd puts these folders in the PATH (?: = whatever drive the stick is).
+                    if ($e.prompt) { $cli += ($root + $rel.Substring(0, $rel.LastIndexOf('\'))) }
                 }
                 $got++
             } catch {
@@ -245,6 +250,7 @@ if (-not $Base) {
             }
         }
         foreach ($e in $cat.builtin) { Add-Item $e $e.path }
+        Set-Content "$dst\cli-path.txt" $cli -Encoding Ascii
         # The Start menu shows the categories in the order of their first item: the order of tools.json's "categories".
         $order = @($cat.categories.PSObject.Properties | ForEach-Object { $_.Value.en })
         $items = @(foreach ($c in $order) { $items | Where-Object { $_.category -eq $c } })   # Sort-Object is not stable in PowerShell 5

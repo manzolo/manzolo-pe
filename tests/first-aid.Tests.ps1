@@ -15,7 +15,7 @@ $en = @(Read-Guide $file $false); $ita = @(Read-Guide $file $true)
 # The programs of this WinPE (looked up in boot.wim), the words of diskpart, cmd's own commands.
 # bootrec, findstr, reagentc, wmic, rstrui are NOT in WinPE: many guides suggest them, this one must not.
 $known = 'attrib bcdboot bcdedit bootsect chkdsk dism diskpart drvload fsutil ipconfig manage-bde net notepad ping robocopy sfc wpeutil smartctl',
-         'copy del dir echo mkdir ren rmdir', 'list select detail assign active format exit' -split ' '
+         'copy del dir echo for mkdir ren rmdir', 'list select detail assign active format exit' -split ' '
 function Get-Program($cmd) { (($cmd -replace '^\(', '') -split ' ')[0].ToLower() }
 function Unknown($cards) { @($cards | ForEach-Object { $_.Parts } | Where-Object { $_.Kind -eq 'cmd' } | ForEach-Object { Get-Program $_.Text } | Where-Object { $known -notcontains $_ -and $_ -notlike 'x:\manzolope\scripts\*' }) }
 

@@ -19,7 +19,7 @@ function Read-Answer($prompt) { Write-Host $prompt -NoNewline; [Console]::ReadLi
 function Stop-Here($m) { if ($m) { Say $m Yellow }; Say ''; Read-Answer (L 'Press Enter to close. ' 'Premi Invio per chiudere. ') | Out-Null; exit 2 }
 
 # Folders not worth saving: caches and temporary files (by name, anywhere in the tree).
-$Skip = @('Temp', 'INetCache', 'Temporary Internet Files', 'Cache', 'Code Cache', 'GPUCache', 'CrashDumps', '$Recycle.Bin', 'System Volume Information')
+$Skip = @('Temp', 'INetCache', 'Temporary Internet Files', 'Cache', 'Code Cache', 'GPUCache', 'CrashDumps', 'WindowsApps', '$Recycle.Bin', 'System Volume Information')
 $NotUsers = @('Public', 'Default', 'Default User', 'All Users', 'defaultuser0', 'WDAGUtilityAccount')
 
 # Files and bytes under a folder: what robocopy will look at, with the same exclusions; unreadable folders counted.

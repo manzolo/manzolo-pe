@@ -35,9 +35,11 @@ jobs:
       - name: Check the ISO
         shell: powershell
         run: |
-          $iso = Get-Item C:\ManzoloPE\ManzoloPE.iso
+          $iso = Get-Item C:\ManzoloPE\ManzoloPE-*.iso | Where-Object { $_.Name -notlike '*-base-*' } | Select-Object -First 1
+          if (-not $iso) { throw 'no ISO' }
+          $iso.Name
           "{0:N0} MB" -f ($iso.Length / 1MB)
-          Get-Content C:\ManzoloPE\ManzoloPE.iso.sha256
+          Get-Content "$($iso.FullName).sha256"
           if (-not (Select-String -Path C:\ManzoloPE\build.log -Pattern 'adding the Manzolo PE layer' -Quiet)) { throw 'the menu layer did not run' }
           if ($iso.Length -lt 500MB) { throw "ISO too small: $($iso.Length) bytes" }
           # A tool whose download failed is only a warning in the build: here we show it, and want most of them in.

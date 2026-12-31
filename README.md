@@ -21,7 +21,7 @@ and recover a Windows PC that does not start. One script, about 15 minutes, a ~1
   (or any drive): `Tools\MyTool.exe`, `.cmd`, `.bat`, or `Tools\MyTool\MyTool.exe`. They show up in
   the Start menu under "On the stick" the next time you open it.
 - If the shell cannot start, the old button menu opens (`menu`); under everything there is always
-  the command prompt. `-Base` builds the bare WinPE (prompt only), as `ManzoloPE-base.iso`.
+  the command prompt. `-Base` builds the bare WinPE (prompt only), as `ManzoloPE-base-<version>.iso`.
 
 > **No ISO is published here, on purpose.** The Windows ADK licence does not allow redistributing
 > WinPE. This repository holds the recipe: you download the ADK from Microsoft and build your own.
@@ -47,7 +47,7 @@ Expand-Archive manzolo-pe.zip . -Force
 powershell -ExecutionPolicy Bypass -File .\manzolo-pe-main\build-manzolo-pe.ps1
 ```
 
-Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE.iso (1,183 MB) sha256 …`.
+Expected, after about 15 minutes: `done: C:\ManzoloPE\ManzoloPE-1.1.0.iso (1,183 MB) sha256 …`. The version comes from the `VERSION` file: it is in the name of the ISO and, inside, in `X:\ManzoloPE\version.txt` and in the title of the prompt, so you always know which build a stick holds.
 Copy the ISO to a Ventoy stick (or burn it) and boot it.
 
 Another language and keyboard, for example Italian:
@@ -231,6 +231,8 @@ the commands written once: to add a card, add it there.
 | Network | [Firefox](https://www.mozilla.org/firefox/) (ESR), start the network, **No network?** (loads the network drivers of the Windows installed on the PC, or of a folder of `.inf` files; Ethernet only: WinPE has no Wi-Fi service), TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
 | Windows tools | prompt, PowerShell, Notepad, Registry editor, Task manager |
 
+The command line tools (`smartctl`, wimlib, Sysinternals) are in the `PATH`: they answer from any prompt, not only from the one of their menu entry.
+
 All of them were started inside the built image (QEMU): the ones that did not start cleanly are not in the
 list (System Informer: side-by-side error; Notepad++: an icon error at every start, replaced by Notepad3). To add one, add a package to `tools.json`: a `url` or
 a `github` repository with an `asset` pattern, the `kind` (`zip`, `msi`, `exe`, or `7z` for an installer that is an archive underneath) and its Start menu
@@ -281,9 +283,13 @@ Each tool keeps its own licence: read it before using it at work.
 | No network? (QEMU, a virtio network card WinPE has no driver for) | no adapter before; after loading the 92 network drivers of the installed Windows, an address and the gateway answers. On the same real PC, which had no network at all: the network works (2026-12-31). Wi-Fi cannot work |
 | `sfc` and DISM `/ScanHealth` on a Windows 11 that is off | both run and end clean, Windows starts afterwards; `/RestoreHealth` and the undo of a pending update were not run (nothing to repair) |
 | Boot repair, the window with buttons (QEMU, Windows 11 on UEFI): BCD deleted; EFI partition zeroed; a DISM `/ScanHealth` | repaired with keyboard only, Windows reached the desktop after each; the progress of DISM shown while the window stays alive. The other faults were repaired with the text version, which runs the same commands |
-| First aid guide (QEMU, Windows 11 on UEFI) | 51 of its commands run inside the image; not run: those that format, repair with `sfc` or DISM, load a driver, reach a network share, and the BIOS ones. Search, `Copy` and paste in a prompt, and `/text`: ok. `tests\first-aid.Tests.ps1` checks the text, the risk marks and the search (runs in the Action). `manage-bde` answers on a disk without BitLocker; unlocking a really encrypted one not tried |
+| First aid guide, its commands run one by one inside the image (QEMU, Windows 11 on UEFI, throw-away copies) | all of them answer. Those that change something too: boot settings, a driver added to and removed from the offline Windows, an update package removed, pending actions reverted, the EFI partition checked, formatted and filled again, `sfc`, DISM `/ScanHealth` and `/RestoreHealth` (also from an `install.wim`), the clean-up of a full disk, `robocopy` and a DISM capture to another disk. Windows started afterwards. Not run: the registry copied back from `RegBack` (empty on a current Windows) |
+| First aid guide, "The internal disk does not show up" (a virtio disk WinPE has no driver for) | not listed before; listed after loading the drivers of a folder with `drvload`, then partitioned and used |
+| First aid guide, no network and a shared folder (a virtio card, drivers from a folder; a guest share) | no adapter before; an address, the gateway answers, `net use` and a file copied to the share after. A share that asks for a password: not tried |
+| First aid guide, "BOOTMGR is missing" (the stick started in BIOS mode; Windows 10 applied on an MBR disk with no boot files) | "No bootable device" before; after `active`, `bcdboot /f BIOS` and `bootsect`, Windows starts |
+| First aid guide, BitLocker (Windows 11 encrypted for real, TPM and recovery password) | the drive is locked and the guide says so; a wrong key is refused, the right one unlocks; protection suspended, Windows starts; `-off` decrypts and Windows starts while it goes on. `tests\first-aid.Tests.ps1` checks the text, the risk marks and the search (runs in the Action) |
 | Boot repair, diagnosis and plans | `tests\boot-repair.Tests.ps1`: made-up disks, a healthy one and one per fault (runs in the Action) |
-| Real hardware, Secure Boot, BitLocker | not tested yet |
+| Real hardware | one desktop PC (2026-12-31): starts from Ventoy, finds Windows, network after loading its drivers. Secure Boot, a laptop, BitLocker on a real PC: not tested yet |
 
 ## Roadmap
 

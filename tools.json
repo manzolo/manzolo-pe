@@ -51,7 +51,7 @@
       ] },
     { "id": "wimlib", "url": "https://wimlib.net/downloads/wimlib-1.14.5-windows-x86_64-bin.zip", "kind": "zip",
       "entries": [ { "name": "wimlib prompt (WIM and ESD images)", "name_it": "Prompt wimlib (immagini WIM ed ESD)", "category": "disks", "exe": "wimlib-imagex.exe", "prompt": true } ] },
-    { "id": "smartmontools", "github": "smartmontools/smartmontools", "asset": "*win32-setup.exe", "kind": "7z",
+    { "id": "smartmontools", "github": "smartmontools/smartmontools", "asset": "*win32-setup*.exe", "kind": "7z",
       "entries": [ { "name": "SMART: disk health (smartctl)", "name_it": "SMART: salute dei dischi (smartctl)", "category": "disks", "exe": "smartctl.exe", "prompt": true,
                      "promptCmd": "echo smartctl --scan lists the disks; smartctl -a /dev/sda shows health, errors, hours. & echo. & smartctl --scan" } ] },
     { "id": "firefox", "url": "https://download.mozilla.org/?product=firefox-esr-latest-ssl&os=win64&lang=en-US", "kind": "7z",

@@ -4,7 +4,11 @@ rem Type "shell" or "menu" to open them again.
 wpeinit
 rem WinPE can leave a large NTFS partition (the Windows of this PC, often) without a drive letter: give it one.
 if exist X:\ManzoloPE\Scripts\mount-data.ps1 powershell -NoProfile -ExecutionPolicy Bypass -File X:\ManzoloPE\Scripts\mount-data.ps1 -Quiet
-title Manzolo PE
+rem Command line tools (smartctl, wimlib, Sysinternals): their folders go in the PATH, so they answer from any prompt.
+if exist X:\ManzoloPE\cli-path.txt for /f "usebackq delims=" %%p in ("X:\ManzoloPE\cli-path.txt") do call :addpath "%%p"
+set VER=
+if exist X:\ManzoloPE\version.txt set /p VER=<X:\ManzoloPE\version.txt
+title Manzolo PE %VER%
 if not exist X:\ManzoloPE\Shell\ManzoloShell.exe goto menu
 start "" /wait X:\ManzoloPE\Shell\ManzoloShell.exe
 if not errorlevel 1 goto end
@@ -13,3 +17,13 @@ echo The shell ended with an error (X:\ManzoloPE\Shell\shell.log): opening the m
 call X:\ManzoloPE\menu.cmd
 :end
 echo Type "shell" for the desktop, "menu" for the menu, "wpeutil reboot" to restart.
+goto :eof
+
+:addpath
+rem %1 is a folder; one that starts with ? is looked for on every drive (the stick or the ISO)
+set "P=%~1"
+if not "%P:~0,1%"=="?" (set "PATH=%PATH%;%P%" & goto :eof)
+for %%d in (C D E F G H I J K L M N O P Q R S T U V W Y Z) do if exist "%%d%P:~1%\" set "FOUND=%%d%P:~1%"
+if defined FOUND set "PATH=%PATH%;%FOUND%"
+set FOUND=
+goto :eof

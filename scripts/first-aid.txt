@@ -111,8 +111,8 @@ en- First try to repair it, which loses nothing.
 it- Prima prova a ripararla: non si perde niente.
 $ chkdsk {S}
 + chkdsk {S} /f /x
-en- If it stays RAW: format it. In diskpart select disk and partition, and read "detail partition" twice: it must be the small one.
-it- Se resta RAW: formattala. In diskpart scegli disco e partizione, e leggi due volte «detail partition»: dev'essere quella piccola.
+en- If it stays RAW: format it. In diskpart select disk and partition, and read "detail partition" twice: it must be the small one. If "assign" answers that the letter is not free, the partition has it already: go on.
+it- Se resta RAW: formattala. In diskpart scegli disco e partizione, e leggi due volte «detail partition»: dev'essere quella piccola. Se «assign» risponde che la lettera non è libera, la partizione ce l'ha già: vai avanti.
 $ diskpart
 $ select disk N
 $ select partition P
@@ -202,13 +202,14 @@ it? Un aggiornamento interrotto a metà (corrente, disco pieno), o che non va d'
 en- Is there room on the disk? With less than a few GB free, see "The disk is full".
 it- C'è spazio sul disco? Con meno di qualche GB libero, vedi «Il disco è pieno».
 $ fsutil volume diskfree {W}
-en- Cancel what was left half done. It can take many minutes.
-it- Annulla quello che è rimasto a metà. Può metterci molti minuti.
-+ dism /image:{W}\ /cleanup-image /revertpendingactions
+en- Cancel what was left half done (DISM wants a folder for its temporary files). It can take many minutes.
+it- Annulla quello che è rimasto a metà (DISM vuole una cartella per i file temporanei). Può metterci molti minuti.
++ mkdir {W}\scratch
++ dism /image:{W}\ /cleanup-image /revertpendingactions /scratchdir:{W}\scratch
 en- If that is not enough: list the updates with their dates, and take off the last one, with its whole name.
 it- Se non basta: elenca gli aggiornamenti con le date, e togli l'ultimo, col suo nome intero.
 $ dism /image:{W}\ /get-packages /format:table
-+ dism /image:{W}\ /remove-package /packagename:PACKAGE-NAME
++ dism /image:{W}\ /remove-package /packagename:PACKAGE-NAME /scratchdir:{W}\scratch
 en~ Be sure it really is stuck: a big update can stay an hour on the same percentage. Watch the disk light.
 it~ Assicurati che sia davvero fermo: un aggiornamento grosso può stare un'ora sulla stessa percentuale. Guarda la luce del disco.
 
@@ -327,8 +328,8 @@ en: Everything is very slow, strange noises, files that cannot be read, errors t
 it: Tutto lentissimo, rumori strani, file che non si leggono, errori che tornano dopo ogni riparazione.
 en? The disk is wearing out. Every repair makes it work harder: on a failing disk chkdsk /f and sfc can finish it off.
 it? Il disco si sta consumando. Ogni riparazione lo affatica: su un disco che cede chkdsk /f e sfc possono dargli il colpo di grazia.
-en- Open "SMART: disk health" (menu, Disks) and type there. Bad signs: not PASSED, Reallocated or Pending sectors above 0, media errors above 0.
-it- Apri «SMART: salute dei dischi» (menu, Dischi) e scrivi lì. Brutti segni: non PASSED, settori Reallocated o Pending sopra 0, media errors sopra 0.
+en- Ask the disks how they are, from any prompt (F2). Bad signs: not PASSED, Reallocated or Pending sectors above 0, media errors above 0.
+it- Chiedi ai dischi come stanno, da un prompt qualunque (F2). Brutti segni: non PASSED, settori Reallocated o Pending sopra 0, media errors sopra 0.
 $ smartctl --scan
 $ smartctl -a /dev/sda
 en- If the signs are bad: save the data at once (Win+S), the most important first, and change the disk. No repairs.
@@ -388,12 +389,12 @@ it? Il disco è staccato o morto, o a WinPE manca il driver del suo controller (
 en- Does the setup of the PC see it? If it does not, it is hardware: cable, slot, disk.
 it- Il setup del PC lo vede? Se no, è un guasto fisico: cavo, slot, disco.
 $ echo list disk | diskpart
-en- If the setup sees it, load the driver of the controller: the "F6" or "RST/VMD" package from the maker's site, unpacked on a stick.
-it- Se il setup lo vede, carica il driver del controller: il pacchetto «F6» o «RST/VMD» dal sito del produttore, scompattato su una chiavetta.
-+ drvload D:\DRIVERS\iaStorVD.inf
+en- If the setup sees it, load the driver of the controller: the "F6" or "RST/VMD" package from the maker's site, unpacked on a stick. This loads every driver found in the folder (here D:\DRIVERS) and below.
+it- Se il setup lo vede, carica il driver del controller: il pacchetto «F6» o «RST/VMD» dal sito del produttore, scompattato su una chiavetta. Così carichi tutti i driver che stanno nella cartella (qui D:\DRIVERS) e sotto.
++ for /r D:\DRIVERS %i in (*.inf) do drvload "%i"
 $ (echo rescan & echo list disk) | diskpart
-en~ drvload works on this WinPE only: nothing changes on the PC. The name of the .inf file may be another.
-it~ drvload agisce solo su questa WinPE: sul PC non cambia niente. Il nome del file .inf può essere un altro.
+en~ drvload works on this WinPE only: nothing changes on the PC. A driver that is not for this PC is simply refused.
+it~ drvload agisce solo su questa WinPE: sul PC non cambia niente. Un driver che non è per questo PC viene semplicemente rifiutato.
 en~ Do not turn VMD or RAID off in the setup to make the disk appear: Windows would then stop at 0x7B.
 it~ Non spegnere VMD o RAID nel setup per far comparire il disco: poi Windows si fermerebbe su 0x7B.
 
@@ -431,7 +432,7 @@ $ dir {W}\Users
 $ echo list volume | diskpart
 en- Copy a user to the external drive (here E:). /XJ avoids endless loops, /R:1 does not insist on files that cannot be read.
 it- Copia un utente sul disco esterno (qui E:). /XJ evita giri infiniti, /R:1 non insiste sui file che non si leggono.
-+ robocopy {W}\Users\NAME E:\Backup\NAME /E /XJ /R:1 /W:1 /COPY:DAT /DCOPY:T
++ robocopy {W}\Users\NAME E:\Backup\NAME /E /XJ /XD WindowsApps /R:1 /W:1 /COPY:DAT /DCOPY:T
 en- Or the whole Windows drive in one file, on a drive with enough room. Hours.
 it- O tutto il disco di Windows in un file solo, su un disco con abbastanza spazio. Ore.
 + dism /capture-image /imagefile:E:\windows.wim /capturedir:{W}\ /name:Backup /compress:fast
@@ -448,18 +449,22 @@ en: A blue page asks for the recovery key; or here the drive of Windows cannot b
 it: Una pagina blu chiede la chiave di ripristino; o qui il disco di Windows non si legge.
 en? Nothing is broken: the disk is encrypted, and something changed (firmware, Secure Boot, boot files, another PC).
 it? Non c'è niente di rotto: il disco è cifrato, e qualcosa è cambiato (firmware, Secure Boot, file di avvio, un altro PC).
-en- See which drive is locked, and the ID of the key it wants.
-it- Guarda quale unità è bloccata, e l'ID della chiave che vuole.
+en- See which drive is locked ("Lock Status: Locked"; diskpart shows it with no name and filesystem "Unknown"), and the ID of the key it wants ("Numerical Password").
+it- Guarda quale unità è bloccata («Lock Status: Locked»; diskpart la mostra senza nome e con filesystem «Unknown»), e l'ID della chiave che vuole («Numerical Password»).
 $ manage-bde -status
 $ manage-bde -protectors -get {W}
 en- The 48-digit key with that ID is on account.microsoft.com/devices/recoverykey, with the account of whoever set up the PC; or printed; or at the office that manages it.
 it- La chiave di 48 cifre con quell'ID sta su account.microsoft.com/devices/recoverykey, con l'account di chi ha configurato il PC; o stampata; o nell'ufficio che lo gestisce.
-en- Unlock the drive here (for this session only), then repair or copy as usual.
-it- Sblocca l'unità qui (solo per questa sessione), poi ripara o copia come al solito.
+en- Unlock the drive here (for this session only), then repair or copy as usual. "The password failed to unlock" means a wrong digit, or the key of another drive: compare the ID.
+it- Sblocca l'unità qui (solo per questa sessione), poi ripara o copia come al solito. «The password failed to unlock» vuol dire una cifra sbagliata, o la chiave di un altro disco: confronta l'ID.
 + manage-bde -unlock {W} -RecoveryPassword 111111-222222-333333-444444-555555-666666-777777-888888
 en- If the key is asked at every start: suspend the protection, start Windows, then turn it on again from there.
 it- Se la chiave viene chiesta a ogni avvio: sospendi la protezione, avvia Windows, poi riattivala da lì.
 + manage-bde -protectors -disable {W}
+en- Last resort, with the drive unlocked: take the encryption off for good. It takes long, and goes on by itself; -status shows how far it is.
+it- Ultima risorsa, a disco sbloccato: togli la cifratura del tutto. Ci vuole molto, e va avanti da sola; -status dice a che punto è.
++ manage-bde -off {W}
+$ manage-bde -status {W}
 en~ Without the key nobody can read those data, and no command gets around it. Do not format before having looked everywhere.
 it~ Senza la chiave quei dati non li legge nessuno, e nessun comando ci gira intorno. Non formattare prima di aver cercato ovunque.
 

@@ -93,6 +93,9 @@ function Find-Letters($path) {
 }
 $script:FoundW = @(Find-Letters '\Windows\System32\config\SYSTEM')
 $script:FoundS = @(Find-Letters '\EFI\Microsoft\Boot')
+# No Windows in sight and a drive locked by BitLocker: that is very likely the Windows. Say so instead of "not found".
+$script:Locked = $false
+if (-not $script:FoundW) { try { $script:Locked = [bool]((& manage-bde.exe -status 2>$null) -match 'Lock Status:\s+Locked') } catch { } }
 $script:W = if ($script:FoundW) { $script:FoundW[0] } else { 'C:' }
 $script:S = if ($script:FoundS) { $script:FoundS[0] } else { 'S:' }
 $Cards = @(Read-Guide (Join-Path $PSScriptRoot 'first-aid.txt') $it)
@@ -231,6 +234,7 @@ $lw = New-Label (L 'Windows is on' 'Windows è su') 10 $Ui.Dim 300; $ls = New-La
 $lw.Margin = Pad 0 5 4 0; $ls.Margin = Pad 16 5 4 0
 $sure = $script:FoundW.Count -eq 1 -and $script:FoundS.Count -eq 1
 $note = if ($sure) { L '(found on this PC)' '(trovate su questo PC)' }
+        elseif ($script:Locked) { L 'A drive is locked by BitLocker: search "bitlocker"' 'Un disco è bloccato da BitLocker: cerca «bitlocker»' }
         elseif (-not $script:FoundW) { L 'Windows NOT found: see the first card' 'Windows NON trovato: vedi la prima scheda' }
         elseif ($script:FoundW.Count -gt 1 -or $script:FoundS.Count -gt 1) { (L 'More than one, choose: {0}' 'Più di una, scegli tu: {0}') -f ((@($script:FoundW) + @($script:FoundS)) -join ' ') }
         else { L 'EFI has no letter yet: see the first card' 'EFI ancora senza lettera: vedi la prima scheda' }
