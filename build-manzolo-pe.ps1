@@ -215,6 +215,7 @@ if (-not $Base) {
             if ($e.desktop) { $o.desktop = $true }
             if ($e.winKey) { $o.winKey = $e.winKey }
             if ($e.icon) { $o.icon = $e.icon }
+            foreach ($k in 'featured', 'networkHelp', 'hint', 'hint_it') { if ($e.$k) { $o[$k] = $e.$k } }   # what the shell shows first, and where its network panel sends
             [void]$items.Add($o)
         }
         $media = "$Pe\media\ManzoloPE\Programs"; $inWim = "$dst\Programs"; $got = 0; $missed = @(); $cli = @()
@@ -266,7 +267,7 @@ if (-not $Base) {
         T ("tools: $got of $($cat.packages.Count) packages in" + $(if ($missed) { " (skipped: $($missed -join ', '))" }))
 
         $cfg = [ordered]@{
-            title = 'Manzolo PE'; language = $(if ($it) { 'it' } else { 'en' }); hideParentConsole = $true
+            title = 'Manzolo PE'; version = $Version; language = $(if ($it) { 'it' } else { 'en' }); hideParentConsole = $true
             scan = @('ManzoloPE\Tools'); scanCategory = 'On the stick'; scanCategory_it = 'Sulla chiavetta'
             categoryIcons = $icons
             items = $items
