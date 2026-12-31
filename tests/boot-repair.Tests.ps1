@@ -126,7 +126,7 @@ foreach ($lang in 'en', 'it') {
     $c = New-Uefi; $c.Win.Dirty = $true
     Check "$lang dirty: chkdsk first, once" ((Plans $c)[0] -eq 'chkdsk' -and @((Plans $c) -eq 'chkdsk').Count -eq 1)
     $cm = Cmds (Get-Plan 'chkdsk' $c 'T1')
-    Check "$lang chkdsk looks before repairing" (($cm -join ' | ') -eq 'chkdsk C: | chkdsk C: /f')
+    Check "$lang chkdsk looks before repairing" (($cm -join ' | ') -eq 'chkdsk C: | chkdsk C: /f /x')
     $c = New-Uefi; $c.Win.Pending = $true
     Check "$lang pending update" ((Plans $c) -contains 'revert-pending' -and (Cmds (Get-Plan 'revert-pending' $c 'T1')) -contains 'dism /image:C:\ /cleanup-image /revertpendingactions')
     Check "$lang no pending, no revert" ((Plans (New-Uefi)) -notcontains 'revert-pending')

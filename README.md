@@ -168,7 +168,7 @@ and only then, if you ask, it repairs, one command at a time.
    | Repair the system files | files of Windows missing or damaged | `sfc /scannow /offbootdir /offwindir` |
    | Check and repair the component store | `sfc` could not repair | `dism /image /cleanup-image /scanhealth`, then `/restorehealth` |
    | Undo the update left half done | Windows loops on an update | `dism /image /cleanup-image /revertpendingactions` |
-   | Check and repair the filesystem | the volume is marked dirty | `chkdsk`, then `chkdsk /f` |
+   | Check and repair the filesystem | the volume is marked dirty | `chkdsk`, then `chkdsk /f /x` |
 
 5. **A repair is a page of steps**: what to check first, to tick one by one (the commands stay off
    until then); then every command with what it does in plain words. A command that only reads has
@@ -202,6 +202,24 @@ The rules it follows:
 Repairing the boot is dangerous: a wrong partition number destroys data. **Save the data first**
 (above), and read each command before running it.
 
+## First aid guide
+
+On the desktop, or `Win+G`: a guide to read when there is no other PC at hand, with no network and
+no browser needed. 23 cards, from "No boot device" to "Reinstall without losing the files": what you
+see, why it happens, what to do, and the commands to type.
+
+- **Search** by a word or by what is on the screen: `0xc000000e`, `bootmgr`, `raw`, `grub`.
+- **The letters are those of this PC**: it looks for Windows and the EFI partition and writes them in
+  the commands; they can be changed at the top.
+- **Every command has its colour**: it only looks (green), it changes something (yellow), there is no
+  way back (red). The guide runs nothing: `Copy`, then right click in a prompt (`F2` opens one).
+- **Only commands that WinPE has.** Many guides suggest `bootrec`, `reagentc` or `findstr`: they are
+  not here, and the tests check that the guide does not use them.
+- `first-aid /text` opens the whole guide in Notepad.
+
+The text is [`scripts/first-aid.txt`](scripts/first-aid.txt), English and Italian side by side with
+the commands written once: to add a card, add it there.
+
 ## The tools
 
 | Category | What you get |
@@ -209,7 +227,7 @@ Repairing the boot is dangerous: a wrong partition number destroys data. **Save 
 | Files | [Explorer++](https://explorerplusplus.com), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3) |
 | System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others |
 | Disks | SMART health with [smartmontools](https://www.smartmontools.org) (`smartctl`), DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
-| Windows diagnosis | **Save the data before repairing** (above), "Where is Windows?" (drive letters differ in WinPE; a large NTFS partition left without a letter gets one, at start and here), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), **Windows does not start** (below: diagnosis and guided repair of the boot), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
+| Windows diagnosis | **Save the data before repairing** (above), **First aid guide** (above), "Where is Windows?" (drive letters differ in WinPE; a large NTFS partition left without a letter gets one, at start and here), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), **Windows does not start** (below: diagnosis and guided repair of the boot), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
 | Network | [Firefox](https://www.mozilla.org/firefox/) (ESR), start the network, **No network?** (loads the network drivers of the Windows installed on the PC, or of a folder of `.inf` files; Ethernet only: WinPE has no Wi-Fi service), TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
 | Windows tools | prompt, PowerShell, Notepad, Registry editor, Task manager |
 
@@ -263,6 +281,7 @@ Each tool keeps its own licence: read it before using it at work.
 | No network? (QEMU, a virtio network card WinPE has no driver for) | no adapter before; after loading the 92 network drivers of the installed Windows, an address and the gateway answers. On the same real PC, which had no network at all: the network works (2026-12-31). Wi-Fi cannot work |
 | `sfc` and DISM `/ScanHealth` on a Windows 11 that is off | both run and end clean, Windows starts afterwards; `/RestoreHealth` and the undo of a pending update were not run (nothing to repair) |
 | Boot repair, the window with buttons (QEMU, Windows 11 on UEFI): BCD deleted; EFI partition zeroed; a DISM `/ScanHealth` | repaired with keyboard only, Windows reached the desktop after each; the progress of DISM shown while the window stays alive. The other faults were repaired with the text version, which runs the same commands |
+| First aid guide (QEMU, Windows 11 on UEFI) | 51 of its commands run inside the image; not run: those that format, repair with `sfc` or DISM, load a driver, reach a network share, and the BIOS ones. Search, `Copy` and paste in a prompt, and `/text`: ok. `tests\first-aid.Tests.ps1` checks the text, the risk marks and the search (runs in the Action). `manage-bde` answers on a disk without BitLocker; unlocking a really encrypted one not tried |
 | Boot repair, diagnosis and plans | `tests\boot-repair.Tests.ps1`: made-up disks, a healthy one and one per fault (runs in the Action) |
 | Real hardware, Secure Boot, BitLocker | not tested yet |
 

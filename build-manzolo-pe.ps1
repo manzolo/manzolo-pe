@@ -99,7 +99,12 @@ if (Test-Path $Pe) { Remove-Item -Recurse -Force $Pe }
 # The build runs in cmd, inside the ADK's own environment ("Deployment and Imaging Tools Environment").
 $loop = ($Packages -split '\s+' | Where-Object { $_ } | ForEach-Object {
     # Not every component has a language pack (WinPE-FMAPI has none).
-    $lp = if (Test-Path "$Kit\Windows Preinstallation Environment\amd64\WinPE_OCs\$Lang\${_}_$Lang.cab") { " /PackagePath:`"%OC%\$Lang\${_}_$Lang.cab`"" } else { '' }
+    # WinPE itself is in English: without the English pack too, a tool that has only its $Lang texts prints nothing
+    # (manage-bde: no output, exit code -1).
+    $c = $_; $lp = ''
+    foreach ($x in @('en-us', $Lang) | Select-Object -Unique) {
+        if (Test-Path "$Kit\Windows Preinstallation Environment\amd64\WinPE_OCs\$x\${c}_$x.cab") { $lp += " /PackagePath:`"%OC%\$x\${c}_$x.cab`"" }
+    }
     "Dism /Image:`"$Pe\mount`" /Add-Package /PackagePath:`"%OC%\$_.cab`"$lp || exit /b 3"
 }) -join "`r`n"
 $env_ = "call `"$Kit\Deployment Tools\DandISetEnv.bat`" >nul"
@@ -183,7 +188,7 @@ if (-not $Base) {
         $dst = "$Pe\mount\ManzoloPE"
         New-Item -ItemType Directory -Force "$dst\Tools", "$dst\Scripts", "$dst\Shell" | Out-Null
         Copy-Item "$PSScriptRoot\menu\menu.ps1", "$PSScriptRoot\menu\menu.cmd" $dst
-        Copy-Item "$PSScriptRoot\scripts\*.cmd", "$PSScriptRoot\scripts\*.ps1" "$dst\Scripts"
+        Copy-Item "$PSScriptRoot\scripts\*.cmd", "$PSScriptRoot\scripts\*.ps1", "$PSScriptRoot\scripts\*.txt" "$dst\Scripts"
         Set-Content "$dst\lang.txt" $Lang -Encoding Ascii
         Copy-Item "$PSScriptRoot\menu\menu.cmd", "$PSScriptRoot\menu\shell.cmd" "$Pe\mount\Windows\System32"
         Copy-Item "$PSScriptRoot\menu\startnet.cmd" "$Pe\mount\Windows\System32\startnet.cmd" -Force

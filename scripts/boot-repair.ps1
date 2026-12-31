@@ -223,7 +223,7 @@ function Get-Plan($id, $c, $stamp) {
             $p.Risk = 'medium'
             [void]$before.Add((L 'The disk itself is healthy (Disks > SMART): on a failing disk a repair can lose more files. Image it first.' 'Il disco in sé è sano (Dischi > SMART): su un disco guasto una riparazione può far perdere altri file. Prima fanne un''immagine.'))
             Step "chkdsk without options only reads: it checks the filesystem of $w and says what it finds. It changes nothing." "chkdsk senza opzioni legge soltanto: controlla il filesystem di $w e dice cosa trova. Non cambia niente." "chkdsk $w" $false 3
-            Step "chkdsk /f repairs the errors it finds in the filesystem of ${w}: files that were damaged can end up in found.000 or be lost. Run it only if the step before reported errors." "chkdsk /f ripara gli errori che trova nel filesystem di ${w}: i file danneggiati possono finire in found.000 o andare persi. Lancialo solo se il passo prima ha segnalato errori." "chkdsk $w /f" $true 3
+            Step "chkdsk /f repairs the errors it finds in the filesystem of ${w} (/x: also when a program has it open): files that were damaged can end up in found.000 or be lost. Run it only if the step before reported errors." "chkdsk /f ripara gli errori che trova nel filesystem di ${w} (/x: anche se un programma lo tiene aperto): i file danneggiati possono finire in found.000 o andare persi. Lancialo solo se il passo prima ha segnalato errori." "chkdsk $w /f /x" $true 2
         }
         'revert-pending' {
             $p.Title = L 'Undo the update left half done' 'Annulla l''aggiornamento rimasto a metà'

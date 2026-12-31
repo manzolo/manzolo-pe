@@ -1,0 +1,507 @@
+; Manzolo PE - first aid guide for a Windows that has trouble. Read by first-aid.ps1 (window, or -Text for Notepad).
+; One file for the two languages, so that the commands are the same in both.
+;   == category | id           a card starts            en# it#   title
+;   tags: words                more words for search    en: it:   what you see
+;   en? it?   the cause        en- it-   a step         en~ it~   a warning
+;   After a step, its commands: "$ cmd" only reads, "+ cmd" changes something, "! cmd" erases or cannot be undone.
+;   {W} is the drive of Windows (C:), {S} the EFI or active partition (S:): the window puts the real letters in.
+;   N and P (disk, partition) and CAPITAL words are to be replaced by hand.
+;   Only programs that are in this WinPE: there is no bootrec, findstr, reagentc or wmic here (the tests check it).
+
+== start | who-is-who
+en# START HERE: which disk, which letter
+it# COMINCIA DA QUI: quale disco, quale lettera
+tags: diskpart letter lettera volume efi mountvol
+en: Every other card needs to know where Windows is and which partition the PC starts from.
+it: Tutte le altre schede vogliono sapere dov'è Windows e da quale partizione parte il PC.
+en? The letters here are not those of the installed Windows: its C: may be D: or have no letter at all. A wrong letter or number in a command hits the wrong disk.
+it? Le lettere qui non sono quelle del Windows installato: il suo C: può essere D: o non avere lettera. Una lettera o un numero sbagliato in un comando colpisce il disco sbagliato.
+en- See disks and volumes. "GPT" with a star = starts in UEFI mode; no star = MBR, BIOS mode.
+it- Guarda dischi e volumi. «Gpt» con l'asterisco = parte in UEFI; senza = MBR, parte in BIOS.
+$ (echo list disk & echo list volume) | diskpart
+en- Check that Windows really is on the letter written above.
+it- Controlla che Windows sia davvero sulla lettera scritta in alto.
+$ dir {W}\Windows\System32\config\SYSTEM /a
+en- Give the EFI partition a letter (100-500 MB, FAT32, type System). Type diskpart, then these lines one at a time. The letter lasts for this session only.
+it- Dai una lettera alla partizione EFI (100-500 MB, FAT32, tipo Sistema). Scrivi diskpart, poi queste righe una alla volta. La lettera vale solo per questa sessione.
+$ diskpart
+$ list disk
+$ select disk N
+$ list partition
+$ select partition P
++ assign letter=S
+$ exit
+en~ Before any repair: save the data (Win+S). A repair can go wrong, a copy cannot.
+it~ Prima di ogni riparazione: salva i dati (Win+S). Una riparazione può andare male, una copia no.
+
+== boot | no-boot-device
+en# "No boot device", "Operating system not found"
+it# «No boot device», «Operating system not found»
+tags: bios uefi setup firmware reboot select proper insert media
+en: Black screen with "No bootable device", "Operating system not found", "Reboot and select proper boot device", or the PC goes straight into its setup.
+it: Schermo nero con «No bootable device», «Operating system not found», «Reboot and select proper boot device», o il PC entra da solo nel setup.
+en? The firmware did not find anything to start: the disk is not seen, it is not first in the boot order, UEFI/Legacy was changed (often a flat battery), or the boot files are gone.
+it? Il firmware non ha trovato niente da avviare: il disco non si vede, non è il primo nell'ordine di avvio, è cambiato UEFI/Legacy (spesso per la pila scarica), o mancano i file di avvio.
+en- Is the disk seen? If it is not in this list, see the card "The internal disk does not show up".
+it- Il disco si vede? Se non è in questo elenco, vedi la scheda «Il disco interno non si vede».
+$ echo list disk | diskpart
+en- In the PC's setup (F2, Del, F10...) check the boot order, and that the mode suits the disk: GPT wants UEFI, MBR wants Legacy/CSM.
+it- Nel setup del PC (F2, Canc, F10...) controlla l'ordine di avvio, e che il modo sia quello del disco: GPT vuole UEFI, MBR vuole Legacy/CSM.
+en- Then write the boot files again. For a UEFI disk:
+it- Poi riscrivi i file di avvio. Per un disco UEFI:
++ bcdboot {W}\Windows /s {S} /f UEFI
+en~ "Windows does not start" (Win+B) does the same with the checks and the copies: prefer it.
+it~ «Windows non parte» (Win+B) fa lo stesso con i controlli e le copie: meglio usare quello.
+
+== boot | bcd
+en# Error 0xc000000e, 0xc000000f, 0xc0000034 (BCD)
+it# Errore 0xc000000e, 0xc000000f, 0xc0000034 (BCD)
+tags: boot configuration data 0xc0000098 0xc0000225 recovery blue bootrec rebuildbcd bcdedit
+en: "Your PC needs to be repaired", "The Boot Configuration Data file is missing or contains errors", 0xc0000098, 0xc0000225.
+it: «Il PC deve essere riparato», «Il file di dati di configurazione di avvio manca o contiene errori», 0xc0000098, 0xc0000225.
+en? The boot manager started, but its list (the BCD) is missing, damaged, or points to a partition that is no longer there: a cloned disk, a partition moved or deleted.
+it? Il boot manager è partito, ma il suo elenco (il BCD) manca, è rovinato, o indica una partizione che non c'è più: un disco clonato, una partizione spostata o cancellata.
+en- Read the BCD: "osdevice" must name the partition of Windows, not "unknown". (On a BIOS disk the file is {S}\Boot\BCD.)
+it- Leggi il BCD: «osdevice» deve indicare la partizione di Windows, non «unknown». (Su un disco BIOS il file è {S}\Boot\BCD.)
+$ bcdedit /store {S}\EFI\Microsoft\Boot\BCD /enum all
+en- Set the old one aside, then make a new one.
+it- Metti da parte quello vecchio, poi creane uno nuovo.
++ attrib -h -s -r {S}\EFI\Microsoft\Boot\BCD
++ ren {S}\EFI\Microsoft\Boot\BCD BCD.old
++ bcdboot {W}\Windows /s {S} /f UEFI
+en~ Many guides say "bootrec /rebuildbcd": bootrec is not in WinPE. bcdboot does that job, and better.
+it~ Molte guide dicono «bootrec /rebuildbcd»: bootrec in WinPE non c'è. bcdboot fa quel lavoro, e meglio.
+en~ With BitLocker on, have the 48-digit key at hand: Windows may ask for it at the next start.
+it~ Con BitLocker attivo tieni a portata la chiave di 48 cifre: Windows può chiederla al prossimo avvio.
+
+== boot | bootmgr
+en# "BOOTMGR is missing" (BIOS, MBR disk)
+it# «BOOTMGR is missing» (BIOS, disco MBR)
+tags: ntldr ctrl alt del active attiva legacy mbr bootsect fixmbr fixboot bootrec
+en: "BOOTMGR is missing, press Ctrl+Alt+Del", "BOOTMGR is compressed", a cursor blinking on black. Older PCs, MBR disk.
+it: «BOOTMGR is missing, press Ctrl+Alt+Del», «BOOTMGR is compressed», un cursore che lampeggia sul nero. PC più vecchi, disco MBR.
+en? The BIOS starts from the partition marked active, and there it does not find bootmgr: the mark is on another partition, or the file or the boot code is gone.
+it? Il BIOS parte dalla partizione segnata come attiva, e lì non trova bootmgr: il segno è su un'altra partizione, o mancano il file o il codice di avvio.
+en- Which partition is active? In diskpart, "detail partition" says "Active: Yes".
+it- Quale partizione è attiva? In diskpart, «detail partition» dice «Attiva: Sì».
+$ diskpart
+$ select disk N
+$ select partition P
+$ detail partition
+en- If none is: with the right partition selected (the small "System Reserved" one, or Windows), mark it.
+it- Se nessuna lo è: con la partizione giusta selezionata (quella piccola «Riservato per il sistema», o Windows), segnala.
++ active
++ exit
+en- Write the boot files, then the boot code of the partition and of the disk.
+it- Scrivi i file di avvio, poi il codice di avvio della partizione e del disco.
++ bcdboot {W}\Windows /s {S} /f BIOS
+! bootsect /nt60 {S} /mbr
+en~ /mbr overwrites what lives at the start of the disk: with a Linux next to Windows, its GRUB is lost.
+it~ /mbr sovrascrive quello che sta in testa al disco: con un Linux accanto a Windows, il suo GRUB va perso.
+
+== boot | esp-broken
+en# The EFI partition is damaged or missing
+it# La partizione EFI è rovinata o manca
+tags: esp raw fat32 format formatta system 100 mb deleted cancellata
+en: bcdboot says "Failure when attempting to copy boot files"; the small FAT32 partition is RAW, or there is none.
+it: bcdboot dice «Errore durante il tentativo di copia dei file di avvio»; la piccola partizione FAT32 è RAW, o non c'è.
+en? The filesystem of the EFI partition is broken, or someone deleted that "useless" 100 MB partition.
+it? Il filesystem della partizione EFI è rotto, o qualcuno ha cancellato quella partizione «inutile» da 100 MB.
+en- First try to repair it, which loses nothing.
+it- Prima prova a ripararla: non si perde niente.
+$ chkdsk {S}
++ chkdsk {S} /f /x
+en- If it stays RAW: format it. In diskpart select disk and partition, and read "detail partition" twice: it must be the small one.
+it- Se resta RAW: formattala. In diskpart scegli disco e partizione, e leggi due volte «detail partition»: dev'essere quella piccola.
+$ diskpart
+$ select disk N
+$ select partition P
+$ detail partition
+! format fs=fat32 quick label=SYSTEM
++ assign letter=S
++ exit
+en- Fill it again.
+it- Riempila di nuovo.
++ bcdboot {W}\Windows /s {S} /f UEFI
+en~ If it was deleted, do not make it by hand: "Windows does not start" (Win+B) makes a new one, or TestDisk (Disks menu) finds the old one.
+it~ Se è stata cancellata non rifarla a mano: «Windows non parte» (Win+B) ne crea una nuova, o TestDisk (menu Dischi) ritrova la vecchia.
+en~ Linux next to Windows keeps its GRUB in the same partition: formatting it removes that too.
+it~ Un Linux accanto a Windows tiene il suo GRUB nella stessa partizione: formattandola va via anche quello.
+
+== boot | inaccessible
+en# Blue screen INACCESSIBLE_BOOT_DEVICE (0x7B)
+it# Schermo blu INACCESSIBLE_BOOT_DEVICE (0x7B)
+tags: ahci raid vmd rst nvme 7b controller clone motherboard scheda madre
+en: Windows starts, then a blue screen INACCESSIBLE_BOOT_DEVICE, 0x0000007B.
+it: Windows parte, poi schermo blu INACCESSIBLE_BOOT_DEVICE, 0x0000007B.
+en? Windows cannot talk to its own disk: AHCI/RAID/VMD was changed in the setup, the disk was moved to another PC, or an update left something half done.
+it? Windows non riesce a parlare col suo disco: nel setup è cambiato AHCI/RAID/VMD, il disco è stato spostato su un altro PC, o un aggiornamento è rimasto a metà.
+en- If something was changed in the setup (SATA mode, RAID, Intel VMD/RST), put it back as it was. It is the most common cause.
+it- Se nel setup è cambiato qualcosa (modo SATA, RAID, Intel VMD/RST), rimettilo com'era. È la causa più comune.
+en- If the change is wanted: start once in safe mode. Windows then loads all its disk drivers and sets itself right.
+it- Se il cambiamento è voluto: parti una volta in modalità provvisoria. Windows allora carica tutti i suoi driver dei dischi e si sistema.
++ bcdedit /store {S}\EFI\Microsoft\Boot\BCD /set {default} safeboot minimal
+en- After that start, take safe mode off (from here, or in Windows as administrator without /store and its path).
+it- Dopo quell'avvio, togli la modalità provvisoria (da qui, o dentro Windows da amministratore senza /store e il percorso).
++ bcdedit /store {S}\EFI\Microsoft\Boot\BCD /deletevalue {default} safeboot
+en- If the disk needs a driver Windows does not have (a folder with its .inf files):
+it- Se il disco vuole un driver che Windows non ha (una cartella coi suoi file .inf):
++ dism /image:{W}\ /add-driver /driver:D:\DRIVERS /recurse
+en- If it began after an update, see "Stuck on updates".
+it- Se è cominciato dopo un aggiornamento, vedi «Fermo sugli aggiornamenti».
+
+== boot | order
+en# The PC starts Linux (GRUB) or the wrong system
+it# Il PC avvia Linux (GRUB) o il sistema sbagliato
+tags: dual boot ubuntu grub rescue order ordine firmware bootorder
+en: GRUB or another system comes up instead of Windows, or "grub rescue>" after Linux was removed.
+it: Parte GRUB o un altro sistema invece di Windows, o compare «grub rescue>» dopo aver tolto Linux.
+en? The UEFI firmware keeps its own list of what to start, and Windows is not first in it.
+it? Il firmware UEFI ha un suo elenco di cosa avviare, e Windows non è il primo.
+en- See the list (only if this stick was started in UEFI mode).
+it- Guarda l'elenco (solo se questa chiavetta è partita in UEFI).
+$ bcdedit /enum firmware
+en- Put Windows first.
+it- Metti Windows per primo.
++ bcdedit /set {fwbootmgr} displayorder {bootmgr} /addfirst
+en- If "Windows Boot Manager" is not in the list, this adds it and puts it first.
+it- Se «Windows Boot Manager» non è nell'elenco, questo lo aggiunge e lo mette primo.
++ bcdboot {W}\Windows /s {S} /f UEFI
+en~ It deletes nothing: Linux can still be chosen from the boot menu of the PC (F12, F11, Esc...).
+it~ Non cancella niente: Linux si può ancora scegliere dal menu di avvio del PC (F12, F11, Esc...).
+
+== windows | repair-loop
+en# "Preparing automatic repair" for ever
+it# «Preparazione ripristino automatico» senza fine
+tags: loop srttrail startup repair ripristino recoveryenabled
+en: "Automatic repair couldn't repair your PC", it restarts and says it again.
+it: «Non è stato possibile correggere il PC», si riavvia e lo ripete.
+en? Windows failed to start twice and calls its repair, which fails too. The real fault is hidden behind it.
+it? Windows non è riuscito a partire due volte e chiama il suo ripristino, che fallisce anche lui. Il guasto vero sta dietro.
+en- Read what the repair found: look at the end for "Root cause found".
+it- Leggi cosa ha trovato il ripristino: in fondo cerca «Causa principale trovata».
+$ notepad {W}\Windows\System32\LogFiles\Srt\SrtTrail.txt
+en- Check the filesystem, then the updates and the system files (see their cards).
+it- Controlla il filesystem, poi aggiornamenti e file di sistema (vedi le loro schede).
+$ chkdsk {W}
+en- To see the real error instead of the repair, turn the repair off. (On a BIOS disk the file is {S}\Boot\BCD.)
+it- Per vedere l'errore vero al posto del ripristino, spegni il ripristino. (Su un disco BIOS il file è {S}\Boot\BCD.)
++ bcdedit /store {S}\EFI\Microsoft\Boot\BCD /set {default} recoveryenabled No
+en- When Windows works again, turn it back on.
+it- Quando Windows funziona di nuovo, riaccendilo.
++ bcdedit /store {S}\EFI\Microsoft\Boot\BCD /set {default} recoveryenabled Yes
+
+== windows | updates
+en# Stuck on updates, or broken after one
+it# Fermo sugli aggiornamenti, o rotto dopo uno
+tags: update kb pending revertpendingactions undoing annullamento 100% 30% package
+en: "Working on updates" for hours, "Undoing changes" at every start, or trouble that began the day of an update.
+it: «Operazioni in corso sugli aggiornamenti» per ore, «Annullamento delle modifiche» a ogni avvio, o guai cominciati il giorno di un aggiornamento.
+en? An update was cut off half way (power, full disk), or does not get on with a driver.
+it? Un aggiornamento interrotto a metà (corrente, disco pieno), o che non va d'accordo con un driver.
+en- Is there room on the disk? With less than a few GB free, see "The disk is full".
+it- C'è spazio sul disco? Con meno di qualche GB libero, vedi «Il disco è pieno».
+$ fsutil volume diskfree {W}
+en- Cancel what was left half done. It can take many minutes.
+it- Annulla quello che è rimasto a metà. Può metterci molti minuti.
++ dism /image:{W}\ /cleanup-image /revertpendingactions
+en- If that is not enough: list the updates with their dates, and take off the last one, with its whole name.
+it- Se non basta: elenca gli aggiornamenti con le date, e togli l'ultimo, col suo nome intero.
+$ dism /image:{W}\ /get-packages /format:table
++ dism /image:{W}\ /remove-package /packagename:PACKAGE-NAME
+en~ Be sure it really is stuck: a big update can stay an hour on the same percentage. Watch the disk light.
+it~ Assicurati che sia davvero fermo: un aggiornamento grosso può stare un'ora sulla stessa percentuale. Guarda la luce del disco.
+
+== windows | blue-screen
+en# Blue screen: find the driver to blame
+it# Schermo blu: trovare il driver colpevole
+tags: bsod stop minidump dump driver irql page fault kmode bugcheck
+en: A blue screen with a name in capitals (IRQL_NOT_LESS_OR_EQUAL, PAGE_FAULT...), sometimes a .sys file.
+it: Uno schermo blu con un nome in maiuscolo (IRQL_NOT_LESS_OR_EQUAL, PAGE_FAULT...), a volte un file .sys.
+en? Almost always a driver, just installed or updated; else the RAM, the disk, or damaged system files.
+it? Quasi sempre un driver, appena installato o aggiornato; altrimenti la RAM, il disco, o file di sistema rovinati.
+en- Are there crash dumps? Open them with BlueScreenView (menu, Windows diagnosis): Options, Advanced, folder {W}\Windows\Minidump.
+it- Ci sono i dump? Aprili con BlueScreenView (menu, Diagnosi di Windows): Options, Advanced, cartella {W}\Windows\Minidump.
+$ dir {W}\Windows\Minidump /o-d
+en- List the drivers that did not come with Windows, with date and version. The file .sys of the blue screen is in "Original File Name" or in the folder of that driver.
+it- Elenca i driver che non sono arrivati con Windows, con data e versione. Il file .sys dello schermo blu è in «Nome file originale» o nella cartella di quel driver.
+$ dism /image:{W}\ /get-drivers /format:table
+en- Take off the guilty one, by its published name (oemNN.inf).
+it- Togli il colpevole, col suo nome pubblicato (oemNN.inf).
++ dism /image:{W}\ /remove-driver /driver:oemNN.inf
+en- Or start in safe mode and remove it from there: see "Start in safe mode".
+it- O parti in modalità provvisoria e toglilo da lì: vedi «Partire in modalità provvisoria».
+en~ Never remove the driver of the disk controller: Windows would not find its disk any more. Write down the name before.
+it~ Mai togliere il driver del controller dei dischi: Windows non troverebbe più il suo disco. Prima segnati il nome.
+
+== windows | safe-mode
+en# Start in safe mode
+it# Partire in modalità provvisoria
+tags: safeboot minimal network provvisoria f8 msconfig
+en: Windows does not reach the desktop, but it might with only the essentials.
+it: Windows non arriva al desktop, ma potrebbe farcela con il minimo indispensabile.
+en? Safe mode leaves out graphics drivers, antivirus and start-up programs: if it works there, one of those is to blame.
+it? La modalità provvisoria lascia fuori driver grafici, antivirus e programmi all'avvio: se lì funziona, il colpevole è uno di quelli.
+en- Ask for it. Use "network" instead of "minimal" to have the network too. (On a BIOS disk the file is {S}\Boot\BCD.)
+it- Chiedila. Usa «network» al posto di «minimal» per avere anche la rete. (Su un disco BIOS il file è {S}\Boot\BCD.)
++ bcdedit /store {S}\EFI\Microsoft\Boot\BCD /set {default} safeboot minimal
+en- When finished, take it off: otherwise Windows starts like that every time.
+it- Finito, toglila: altrimenti Windows parte così ogni volta.
++ bcdedit /store {S}\EFI\Microsoft\Boot\BCD /deletevalue {default} safeboot
+en~ In safe mode a PIN may not work: have the password of the account ready. With BitLocker, also the 48-digit key.
+it~ In modalità provvisoria il PIN può non funzionare: tieni pronta la password dell'account. Con BitLocker, anche la chiave di 48 cifre.
+
+== windows | black-screen
+en# Logo with the wheel for ever, or black screen
+it# Logo con la rotella infinita, o schermo nero
+tags: spinning circle cursor cursore nero grafica nvidia amd slow lento
+en: The wheel never stops turning, or after the logo only black, perhaps with the mouse pointer.
+it: La rotella non smette mai, o dopo il logo solo nero, magari con la freccia del mouse.
+en? A disk that is failing or has errors, a graphics driver, a program that starts with Windows.
+it? Un disco che cede o ha errori, un driver grafico, un programma che parte con Windows.
+en- The disk first: see "Is the disk failing?". Then its filesystem (this only looks).
+it- Prima il disco: vedi «Il disco sta cedendo?». Poi il suo filesystem (questo guarda soltanto).
+$ chkdsk {W}
+en- Then safe mode: if Windows starts there, remove the graphics driver from Device Manager, and restart.
+it- Poi la modalità provvisoria: se lì Windows parte, togli il driver grafico da Gestione dispositivi, e riavvia.
+en- What starts with Windows can be seen from here with Autoruns (menu, Windows diagnosis): File, Analyze Offline System.
+it- Cosa parte con Windows si vede da qui con Autoruns (menu, Diagnosi di Windows): File, Analyze Offline System.
+en~ Try another cable, monitor or video output too: a black screen may be a Windows that works on a monitor that is not there.
+it~ Prova anche un altro cavo, monitor o uscita video: uno schermo nero può essere un Windows che funziona su un monitor che non c'è.
+
+== windows | system-files
+en# Damaged system files (sfc, DISM)
+it# File di sistema rovinati (sfc, DISM)
+tags: sfc scannow dism restorehealth winsxs component store corrupt winload ntoskrnl 0xc0000428 0x800f081f
+en: "winload.efi is missing or corrupt", programs of Windows that do not open, sfc "found corrupt files but was unable to fix some of them".
+it: «winload.efi manca o è danneggiato», programmi di Windows che non si aprono, sfc «ha trovato file danneggiati ma non è riuscito a correggerne alcuni».
+en? Files of Windows damaged by a disk with errors, a sudden power-off, or a program.
+it? File di Windows rovinati da un disco con errori, uno spegnimento improvviso, o un programma.
+en- Put back the damaged files from the copies Windows keeps. Up to half an hour.
+it- Rimetti i file rovinati dalle copie che Windows tiene da parte. Fino a mezz'ora.
++ sfc /scannow /offbootdir={W}\ /offwindir={W}\Windows
+en- If sfc cannot repair everything, its store of copies is damaged. DISM needs a folder for its temporary files; the check only reads.
+it- Se sfc non ripara tutto, è rovinato il suo archivio di copie. DISM vuole una cartella per i file temporanei; il controllo legge soltanto.
++ mkdir {W}\scratch
+$ dism /image:{W}\ /cleanup-image /scanhealth /scratchdir:{W}\scratch
+en- If it says "repairable", repair it, then run sfc again.
+it- Se dice «riparabile», riparalo, poi rilancia sfc.
++ dism /image:{W}\ /cleanup-image /restorehealth /scratchdir:{W}\scratch
+en- Error 0x800f081f: it lacks the good files. Take them from a Windows stick of the same version and language (here D:; if the file is install.esd write esd: and that name). First find the number of the edition.
+it- Errore 0x800f081f: gli mancano i file buoni. Prendili da una chiavetta di Windows della stessa versione e lingua (qui D:; se il file è install.esd scrivi esd: e quel nome). Prima trova il numero dell'edizione.
+$ dism /get-wiminfo /wimfile:D:\sources\install.wim
++ dism /image:{W}\ /cleanup-image /restorehealth /source:wim:D:\sources\install.wim:NUMBER /limitaccess /scratchdir:{W}\scratch
+en~ The usual "sfc /scannow" alone would check this WinPE, not the Windows of the PC: here the two /off options are needed.
+it~ Il solito «sfc /scannow» da solo controllerebbe questa WinPE, non il Windows del PC: qui servono le due opzioni /off.
+
+== windows | registry
+en# Damaged registry (0xc0000218, 0x74, 0x51)
+it# Registro rovinato (0xc0000218, 0x74, 0x51)
+tags: hive config system software regback bad_system_config_info registry_error 0xc000014c
+en: BAD_SYSTEM_CONFIG_INFO, REGISTRY_ERROR, "a required system registry file is missing or contains errors", 0xc000014c.
+it: BAD_SYSTEM_CONFIG_INFO, REGISTRY_ERROR, «Un file del Registro di sistema manca o contiene errori», 0xc000014c.
+en? The files of the registry were damaged, often by a sudden power-off or a disk with errors.
+it? I file del registro si sono rovinati, spesso per uno spegnimento improvviso o un disco con errori.
+en- Look at the files: SYSTEM and SOFTWARE of 0 bytes, or very small, are the damaged ones.
+it- Guarda i file: SYSTEM e SOFTWARE da 0 byte, o molto piccoli, sono quelli rovinati.
+$ dir {W}\Windows\System32\config /a
+en- Are there copies? If they are of 0 bytes they are no use: since 2018 Windows 10 and 11 do not make them unless told to.
+it- Ci sono copie? Se sono da 0 byte non servono: dal 2018 Windows 10 e 11 non le fanno, se non lo si chiede.
+$ dir {W}\Windows\System32\config\RegBack /a
+en- Repair the filesystem first, it is often enough.
+it- Prima ripara il filesystem: spesso basta.
++ chkdsk {W} /f /x
+en- Only if the copies are good and recent: set aside the files of today, then put the copy back.
+it- Solo se le copie sono buone e recenti: metti da parte i file di oggi, poi rimetti la copia.
++ mkdir {W}\config-old
++ copy {W}\Windows\System32\config\SYSTEM {W}\config-old\
+! copy /y {W}\Windows\System32\config\RegBack\SYSTEM {W}\Windows\System32\config\SYSTEM
+en~ An old registry forgets the programs and drivers installed after it. With no good copies, save the data and reinstall.
+it~ Un registro vecchio dimentica programmi e driver installati dopo. Senza copie buone, salva i dati e reinstalla.
+
+== disk | failing
+en# Is the disk failing? Look before you repair
+it# Il disco sta cedendo? Guarda prima di riparare
+tags: smart smartctl health salute click rumore slow lento sector settori
+en: Everything is very slow, strange noises, files that cannot be read, errors that come back after every repair.
+it: Tutto lentissimo, rumori strani, file che non si leggono, errori che tornano dopo ogni riparazione.
+en? The disk is wearing out. Every repair makes it work harder: on a failing disk chkdsk /f and sfc can finish it off.
+it? Il disco si sta consumando. Ogni riparazione lo affatica: su un disco che cede chkdsk /f e sfc possono dargli il colpo di grazia.
+en- Open "SMART: disk health" (menu, Disks) and type there. Bad signs: not PASSED, Reallocated or Pending sectors above 0, media errors above 0.
+it- Apri «SMART: salute dei dischi» (menu, Dischi) e scrivi lì. Brutti segni: non PASSED, settori Reallocated o Pending sopra 0, media errors sopra 0.
+$ smartctl --scan
+$ smartctl -a /dev/sda
+en- If the signs are bad: save the data at once (Win+S), the most important first, and change the disk. No repairs.
+it- Se i segni sono brutti: salva subito i dati (Win+S), prima i più importanti, e cambia disco. Niente riparazioni.
+en~ A healthy SMART does not prove the disk is sound. If it is slow or noisy, treat it as failing.
+it~ Uno SMART buono non dimostra che il disco è sano. Se è lento o rumoroso, trattalo come se cedesse.
+
+== disk | filesystem
+en# Errors in the filesystem (chkdsk)
+it# Errori nel filesystem (chkdsk)
+tags: ntfs_file_system dirty scanning drive corrupted 0x24 stage
+en: "Scanning and repairing drive" at every start, NTFS_FILE_SYSTEM, "The file or directory is corrupted and unreadable".
+it: «Analisi e correzione dell'unità» a ogni avvio, NTFS_FILE_SYSTEM, «Il file o la directory è danneggiata e illeggibile».
+en? The index of the files is out of order: a sudden power-off, a cable, a disk that is failing.
+it? L'indice dei file non torna: uno spegnimento improvviso, un cavo, un disco che cede.
+en- Is the disk healthy? See the card before this one. Then look, without changing anything.
+it- Il disco è sano? Vedi la scheda prima di questa. Poi guarda, senza cambiare niente.
+$ fsutil dirty query {W}
+$ chkdsk {W}
+en- Only if it reports errors: repair.
+it- Solo se segnala errori: ripara.
++ chkdsk {W} /f /x
+en~ chkdsk /r also reads the whole disk: hours, and hard work for a tired disk. Only after saving the data.
+it~ chkdsk /r legge anche tutto il disco: ore, e molta fatica per un disco stanco. Solo dopo aver salvato i dati.
+en~ Files that were damaged can end up in found.000, with other names, or be lost.
+it~ I file rovinati possono finire in found.000, con altri nomi, o andare persi.
+
+== disk | raw
+en# "You need to format the disk", RAW, lost partition
+it# «Formattare il disco?», RAW, partizione persa
+tags: testdisk photorec deleted cancellata unallocated non allocato recover recupero
+en: A partition is RAW, asks to be formatted, or is gone.
+it: Una partizione è RAW, chiede di essere formattata, o è sparita.
+en? The start of the filesystem or the partition table is damaged. The files are usually still there.
+it? È rovinato l'inizio del filesystem o la tabella delle partizioni. I file di solito ci sono ancora.
+en- Do NOT format and do not write anything on that disk. Look at what is there.
+it- NON formattare e non scrivere niente su quel disco. Guarda cosa c'è.
+$ (echo list disk & echo list volume) | diskpart
+en- Is it encrypted, not broken? A locked BitLocker drive looks RAW too.
+it- È cifrata, non rotta? Anche un'unità BitLocker bloccata sembra RAW.
+$ manage-bde -status
+en- TestDisk (menu, Disks): Analyse, Quick Search. With P it shows the files, and they can be copied elsewhere before writing anything.
+it- TestDisk (menu, Dischi): Analyse, Quick Search. Con P mostra i file, e si possono copiare altrove prima di scrivere qualcosa.
+en- If the partition cannot be found: PhotoRec (menu, Disks) takes out the files one by one, without their names, to another disk.
+it- Se la partizione non si ritrova: PhotoRec (menu, Dischi) tira fuori i file uno a uno, senza i nomi, su un altro disco.
+en~ chkdsk does not work on RAW. A Linux partition is unreadable here too, and there is nothing wrong with it.
+it~ chkdsk su RAW non funziona. Anche una partizione Linux qui è illeggibile, e non ha niente che non va.
+
+== disk | not-seen
+en# The internal disk does not show up
+it# Il disco interno non si vede
+tags: vmd rst raid nvme driver controller drvload intel f6
+en: diskpart lists only the stick, or "There are no fixed disks to show".
+it: diskpart elenca solo la chiavetta, o «Non esistono dischi fissi da visualizzare».
+en? The disk is loose or dead, or WinPE lacks the driver of its controller (Intel RST/VMD on many recent laptops, RAID).
+it? Il disco è staccato o morto, o a WinPE manca il driver del suo controller (Intel RST/VMD su molti portatili recenti, RAID).
+en- Does the setup of the PC see it? If it does not, it is hardware: cable, slot, disk.
+it- Il setup del PC lo vede? Se no, è un guasto fisico: cavo, slot, disco.
+$ echo list disk | diskpart
+en- If the setup sees it, load the driver of the controller: the "F6" or "RST/VMD" package from the maker's site, unpacked on a stick.
+it- Se il setup lo vede, carica il driver del controller: il pacchetto «F6» o «RST/VMD» dal sito del produttore, scompattato su una chiavetta.
++ drvload D:\DRIVERS\iaStorVD.inf
+$ (echo rescan & echo list disk) | diskpart
+en~ drvload works on this WinPE only: nothing changes on the PC. The name of the .inf file may be another.
+it~ drvload agisce solo su questa WinPE: sul PC non cambia niente. Il nome del file .inf può essere un altro.
+en~ Do not turn VMD or RAID off in the setup to make the disk appear: Windows would then stop at 0x7B.
+it~ Non spegnere VMD o RAID nel setup per far comparire il disco: poi Windows si fermerebbe su 0x7B.
+
+== disk | full
+en# The disk is full and Windows does not work
+it# Il disco è pieno e Windows non funziona
+tags: space spazio free libero softwaredistribution hiberfil windirstat temp
+en: Black screen after the password, updates that never end, "not enough space".
+it: Schermo nero dopo la password, aggiornamenti che non finiscono, «spazio insufficiente».
+en? Windows needs a few GB free to start and to update.
+it? Windows vuole qualche GB libero per partire e aggiornarsi.
+en- How much is left? What takes the room is shown by WinDirStat (menu, Disks).
+it- Quanto ne resta? Cosa occupa lo spazio lo mostra WinDirStat (menu, Dischi).
+$ fsutil volume diskfree {W}
+en- Updates already downloaded can go: Windows downloads them again.
+it- Gli aggiornamenti già scaricati si possono togliere: Windows li riscarica.
+! rmdir /s /q {W}\Windows\SoftwareDistribution\Download
+en- The hibernation file is as big as a good part of the RAM, and Windows makes it again. What was open when the PC was hibernated is lost.
+it- Il file di ibernazione è grande quanto buona parte della RAM, e Windows lo rifà. Quello che era aperto quando il PC è stato ibernato va perso.
+! del /a /f {W}\hiberfil.sys
+en~ Do not delete by hand in WinSxS, Installer or System32: Windows breaks. Move the big files of the user instead.
+it~ Non cancellare a mano in WinSxS, Installer o System32: Windows si rompe. Sposta piuttosto i file grossi dell'utente.
+
+== data | save
+en# Save the data before anything else
+it# Salvare i dati prima di tutto
+tags: backup copy copia robocopy users utenti image immagine wim vhd
+en: Always, before a repair that changes the disk. At once, if the disk is failing.
+it: Sempre, prima di una riparazione che cambia il disco. Subito, se il disco sta cedendo.
+en? What matters are the files: Windows can be installed again.
+it? Quello che conta sono i file: Windows si reinstalla.
+en- The guided way: "Save the data before repairing" (Win+S). By hand: who are the users, and which letter has the external drive?
+it- La via guidata: «Salva i dati prima di riparare» (Win+S). A mano: chi sono gli utenti, e che lettera ha il disco esterno?
+$ dir {W}\Users
+$ echo list volume | diskpart
+en- Copy a user to the external drive (here E:). /XJ avoids endless loops, /R:1 does not insist on files that cannot be read.
+it- Copia un utente sul disco esterno (qui E:). /XJ evita giri infiniti, /R:1 non insiste sui file che non si leggono.
++ robocopy {W}\Users\NAME E:\Backup\NAME /E /XJ /R:1 /W:1 /COPY:DAT /DCOPY:T
+en- Or the whole Windows drive in one file, on a drive with enough room. Hours.
+it- O tutto il disco di Windows in un file solo, su un disco con abbastanza spazio. Ore.
++ dism /capture-image /imagefile:E:\windows.wim /capturedir:{W}\ /name:Backup /compress:fast
+en~ robocopy ends with a code from 0 to 7 when all is well: only from 8 up something was not copied.
+it~ robocopy finisce con un codice da 0 a 7 quando va bene: solo da 8 in su qualcosa non è stato copiato.
+en~ OneDrive files that were only in the cloud are not on the disk: they are found again on onedrive.com.
+it~ I file di OneDrive che stavano solo nel cloud non sono sul disco: si ritrovano su onedrive.com.
+
+== data | bitlocker
+en# BitLocker asks for the key, or locks the drive
+it# BitLocker chiede la chiave, o blocca il disco
+tags: recovery key chiave ripristino 48 encrypted cifrato unlock sblocca manage-bde
+en: A blue page asks for the recovery key; or here the drive of Windows cannot be read.
+it: Una pagina blu chiede la chiave di ripristino; o qui il disco di Windows non si legge.
+en? Nothing is broken: the disk is encrypted, and something changed (firmware, Secure Boot, boot files, another PC).
+it? Non c'è niente di rotto: il disco è cifrato, e qualcosa è cambiato (firmware, Secure Boot, file di avvio, un altro PC).
+en- See which drive is locked, and the ID of the key it wants.
+it- Guarda quale unità è bloccata, e l'ID della chiave che vuole.
+$ manage-bde -status
+$ manage-bde -protectors -get {W}
+en- The 48-digit key with that ID is on account.microsoft.com/devices/recoverykey, with the account of whoever set up the PC; or printed; or at the office that manages it.
+it- La chiave di 48 cifre con quell'ID sta su account.microsoft.com/devices/recoverykey, con l'account di chi ha configurato il PC; o stampata; o nell'ufficio che lo gestisce.
+en- Unlock the drive here (for this session only), then repair or copy as usual.
+it- Sblocca l'unità qui (solo per questa sessione), poi ripara o copia come al solito.
++ manage-bde -unlock {W} -RecoveryPassword 111111-222222-333333-444444-555555-666666-777777-888888
+en- If the key is asked at every start: suspend the protection, start Windows, then turn it on again from there.
+it- Se la chiave viene chiesta a ogni avvio: sospendi la protezione, avvia Windows, poi riattivala da lì.
++ manage-bde -protectors -disable {W}
+en~ Without the key nobody can read those data, and no command gets around it. Do not format before having looked everywhere.
+it~ Senza la chiave quei dati non li legge nessuno, e nessun comando ci gira intorno. Non formattare prima di aver cercato ovunque.
+
+== network | no-network
+en# No network here in WinPE
+it# Niente rete qui in WinPE
+tags: ip dhcp driver ethernet wifi cable cavo share condivisa ping internet
+en: The bar at the bottom says "no network", Firefox does not open anything.
+it: La barra in basso dice «senza rete», Firefox non apre niente.
+en? WinPE lacks the driver of the card, or the cable is not in. Wi-Fi does not work in WinPE: a cable, or a USB Ethernet adapter.
+it? A WinPE manca il driver della scheda, o il cavo non è inserito. Il Wi-Fi in WinPE non funziona: serve il cavo, o un adattatore Ethernet USB.
+en- Is there a card, and has it an address? 169.254... means that nobody gave it one.
+it- C'è una scheda, e ha un indirizzo? 169.254... vuol dire che nessuno gliel'ha dato.
+$ ipconfig /all
+en- No card: "No network?" on the desktop takes the drivers from the Windows of this PC. Or, with a folder of drivers:
+it- Nessuna scheda: «Niente rete?» sul desktop prende i driver dal Windows di questo PC. O, con una cartella di driver:
++ X:\ManzoloPE\Scripts\load-network-drivers.cmd D:\DRIVERS
+en- A card without an address: start the network again, then try.
+it- Scheda senza indirizzo: riavvia la rete, poi prova.
++ wpeutil InitializeNetwork
++ ipconfig /renew
+$ ping 1.1.1.1
+en- Open a shared folder of another PC as Z: (it asks for the password).
+it- Apri una cartella condivisa di un altro PC come Z: (chiede la password).
++ net use Z: \\PC\FOLDER /user:PC\NAME *
+
+== last | reinstall
+en# Nothing worked: reinstall without losing the files
+it# Non ha funzionato niente: reinstallare senza perdere i file
+tags: reset windows.old clean format setup media creation tool reinstalla
+en: The repairs did not help, the disk is healthy, the data are saved.
+it: Le riparazioni non sono servite, il disco è sano, i dati sono al sicuro.
+en? Some faults cost more time than a new Windows.
+it? Certi guasti costano più tempo di un Windows nuovo.
+en- Make a Windows stick on another PC (Media Creation Tool, microsoft.com/software-download).
+it- Fai una chiavetta di Windows su un altro PC (Media Creation Tool, microsoft.com/software-download).
+en- Is there room for the old and the new together? About 30 GB free are needed.
+it- C'è spazio per il vecchio e il nuovo insieme? Servono circa 30 GB liberi.
+$ fsutil volume diskfree {W}
+en- Start from that stick, "Custom", choose the partition of Windows and do NOT format it: the old one goes into Windows.old, with the Users folder inside. The programs have to be installed again.
+it- Parti da quella chiavetta, «Personalizzata», scegli la partizione di Windows e NON formattarla: il vecchio finisce in Windows.old, con dentro la cartella Users. I programmi vanno reinstallati.
+en~ Windows deletes Windows.old by itself after some days: take your files out of it soon.
+it~ Windows cancella da solo Windows.old dopo qualche giorno: tira fuori presto i tuoi file.
+en~ The licence is tied to the PC: skip the request for the key, it activates by itself when online.
+it~ La licenza è legata al PC: salta la richiesta della chiave, si attiva da sola quando è in rete.

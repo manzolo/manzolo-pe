@@ -20,11 +20,13 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-      - name: Boot repair, diagnosis and plans on made-up disks
+      - name: Boot repair on made-up disks, first aid guide
         shell: powershell
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tests\boot-repair.Tests.ps1
           if ($LASTEXITCODE) { throw 'the boot repair tests failed' }
+          powershell -NoProfile -ExecutionPolicy Bypass -File tests\first-aid.Tests.ps1
+          if ($LASTEXITCODE) { throw 'the first aid guide tests failed' }
       - name: Build Manzolo PE (shell and tools)
         shell: powershell
         env:
