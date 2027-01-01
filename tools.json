@@ -39,6 +39,8 @@
       "entries": [ { "name": "Manzolo Commander (two panels)", "name_it": "Manzolo Commander (due pannelli)", "category": "files", "exe": "manzolo-commander.exe" } ] },
     { "id": "manzolo-notepad", "github": "manzolo/manzolo-notepad", "asset": "*-windows-x64.zip", "kind": "zip",
       "entries": [ { "name": "Manzolo Notepad (editor)", "category": "files", "exe": "manzolo-notepad.exe" } ] },
+    { "id": "manzolo-sysinfo", "github": "manzolo/manzolo-sysinfo", "asset": "*-windows-x64.zip", "kind": "zip",
+      "entries": [ { "name": "Manzolo System Info (what this PC is made of)", "name_it": "Manzolo System Info (com'è fatto questo PC)", "category": "system", "exe": "manzolo-sysinfo.exe" } ] },
     { "id": "sysinternals", "url": "https://download.sysinternals.com/files/SysinternalsSuite.zip", "kind": "zip",
       "entries": [
         { "name": "Autoruns (also of an offline Windows)", "name_it": "Autoruns (anche di un Windows spento)", "category": "repair", "exe": "Autoruns64.exe" },

@@ -226,7 +226,7 @@ the commands written once: to add a card, add it there.
 | Category | What you get |
 |---|---|
 | Files | [Explorer++](https://explorerplusplus.com), [Manzolo Commander](https://github.com/manzolo/manzolo-commander) (two panels), [7-Zip](https://www.7-zip.org), [Notepad3](https://github.com/rizonesoft/Notepad3), [Manzolo Notepad](https://github.com/manzolo/manzolo-notepad) |
-| System | [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others |
+| System | [Manzolo System Info](https://github.com/manzolo/manzolo-sysinfo) (what the PC is made of: processor, memory slot by slot, video cards, disks, and the devices with their hardware IDs), [Sysinternals](https://learn.microsoft.com/sysinternals/): Process Explorer, Process Monitor, and a prompt in the folder with all the others |
 | Disks | SMART health with [smartmontools](https://www.smartmontools.org) (`smartctl`), DiskPart, a read-only `chkdsk`, Disk2vhd, [WinDirStat](https://windirstat.net), [TestDisk and PhotoRec](https://www.cgsecurity.org), [wimlib](https://wimlib.net) |
 | Windows diagnosis | **Save the data before repairing** (above), **First aid guide** (above), "Where is Windows?" (drive letters differ in WinPE; a large NTFS partition left without a letter gets one, at start and here), Autoruns (also of an offline Windows), [BlueScreenView](https://www.nirsoft.net/utils/blue_screen_view.html), [FullEventLogView](https://www.nirsoft.net/utils/full_event_log_view.html), **Windows does not start** (below: diagnosis and guided repair of the boot), offline `sfc` that **repairs** system files, a read-only `DISM /ScanHealth`, BitLocker status |
 | Network | [Firefox](https://www.mozilla.org/firefox/) (ESR), start the network, **No network?** (loads the network drivers of the Windows installed on the PC, or of a folder of `.inf` files; Ethernet only: WinPE has no Wi-Fi service), TCPView, [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/) |
@@ -238,8 +238,8 @@ The command line tools (`smartctl`, wimlib, Sysinternals) are in the `PATH`: the
 `opengl32.dll` it does not start at all (`0xC0000135`), and without `d2d1.dll` it dies at the first text it draws
 (cairo calls `D2D1CreateFactory` through a null pointer). So the build downloads [Mesa](https://github.com/pal1000/mesa-dist-win)
 (MIT), keeps its software `opengl32.dll` and `libgallium_wgl.dll` in a folder of the `PATH`, and `startnet.cmd`
-sets `PANGOCAIRO_BACKEND=fc`, which makes Pango draw text with FreeType. That is all Manzolo Commander and Manzolo
-Notepad need; another GTK 3 program should start the same way.
+sets `PANGOCAIRO_BACKEND=fc`, which makes Pango draw text with FreeType. That is all Manzolo Commander, Manzolo
+Notepad and Manzolo System Info need; another GTK 3 program should start the same way.
 
 All of them were started inside the built image (QEMU): the ones that did not start cleanly are not in the
 list (System Informer: side-by-side error; Notepad++: an icon error at every start, replaced by Notepad3). To add one, add a package to `tools.json`: a `url` or
