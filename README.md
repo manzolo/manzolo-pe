@@ -11,7 +11,8 @@ and recover a Windows PC that does not start. One script, about 15 minutes, a ~1
 
 - **A desktop instead of a prompt**: [Manzolo PE Shell](https://github.com/manzolo/manzolo-pe-shell),
   a small shell written for this project (its own repository, MIT): desktop icons, taskbar with the
-  open windows, network address and clock, Start menu by category, `Win`, `Win+R`, `Win+E`.
+  open windows, network address and clock, Start menu by category, `Win`, `Win+R`, `Win+E`. The icons
+  can be dragged around, and the right button opens a menu (tidy the icons, screen resolution, Run).
 - **Tools to diagnose a PC**, each downloaded from its own site while you build (nothing is
   redistributed here): see [the list](#the-tools) below. Sysinternals included.
 - **Windows does not start?** [Save the data](#save-the-data-before-repairing) first, then a
